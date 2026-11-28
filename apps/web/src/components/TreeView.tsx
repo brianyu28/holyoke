@@ -296,6 +296,7 @@ const TreeNode = memo(function TreeNode({
           className={styles.ring}
         />
       )}
+      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} className={styles.backing} />
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} className={styles.pill} />
       <text
         className={styles.label}

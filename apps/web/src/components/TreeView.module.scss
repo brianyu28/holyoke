@@ -44,16 +44,16 @@
 
 .node {
   cursor: pointer;
+}
+
+// Moves off the current line are faded, but over an opaque backing, so the lines between
+// moves don't show through them.
+.backing {
+  fill: var(--mantine-color-body);
+}
+
+.node:not([data-on-line], [data-current], :hover) > :is(.pill, .label, .commentDot) {
   opacity: 0.5;
-
-  &[data-on-line],
-  &[data-current] {
-    opacity: 1;
-  }
-
-  &:hover {
-    opacity: 1;
-  }
 }
 
 .start {
