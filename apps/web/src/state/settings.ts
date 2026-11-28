@@ -2,7 +2,14 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_BOARD_THEME, DEFAULT_PIECE_SET } from '@holyoke/board';
 import type { TreeLayoutMode } from './treeLayout';
-import { LAYOUT_PRESETS, type LayoutPreset, type PanelLayout } from './layout';
+import {
+  LAYOUT_PRESETS,
+  cleanLayout,
+  presetLayout,
+  sameShape,
+  type LayoutPreset,
+  type PanelLayout,
+} from './layout';
 
 /** What happens when a played move differs from the moves already in the game. */
 export type MoveEntryMode = 'variation' | 'ask';
@@ -49,7 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   engineLines: 2,
   engineInfinite: false,
   engineArrows: true,
-  panelLayout: LAYOUT_PRESETS.standard.tabs,
+  panelLayout: presetLayout('standard'),
   panelPreset: 'standard',
 };
 
@@ -67,12 +74,18 @@ export const useSettings = create<SettingsStore>()(
     }),
     {
       name: 'holyoke.settings',
-      version: 1,
-      // Layouts from a preset follow the preset (so new views, like Engine, show up).
+      version: 2,
+      // Version 1 stored the panel layout as lists of view names; `merge` converts it. (Without
+      // a migrate function, zustand would drop older saved settings altogether.)
+      migrate: (persisted) => persisted as Settings,
       merge: (persisted, current) => {
         const s = { ...current, ...(persisted as Partial<Settings>) };
+        s.panelLayout = cleanLayout(s.panelLayout); // (also reads version 1's lists of names)
+        // A preset's layout follows the preset when it changes (e.g. new views), but keeps
+        // the user's resized views when it hasn't.
         if (s.panelPreset !== 'custom' && LAYOUT_PRESETS[s.panelPreset]) {
-          s.panelLayout = LAYOUT_PRESETS[s.panelPreset].tabs;
+          const preset = presetLayout(s.panelPreset);
+          if (!sameShape(preset, s.panelLayout)) s.panelLayout = preset;
         }
         return s;
       },

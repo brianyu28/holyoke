@@ -6,7 +6,13 @@ import { actions, canDemote } from './state/actions';
 import { useEngine } from './state/engine';
 import { useFile } from './state/file';
 import { gameStore } from './state/game';
-import { LAYOUT_PRESETS, cleanLayout, tabLabel, type LayoutPreset } from './state/layout';
+import {
+  LAYOUT_PRESETS,
+  cleanLayout,
+  presetLayout,
+  tabLabel,
+  type LayoutPreset,
+} from './state/layout';
 import { useSettings } from './state/settings';
 import { focusCommentEditor, useUi } from './state/ui';
 import { mod } from './platform';
@@ -244,7 +250,7 @@ export function allCommands(): Command[] {
       label: `Use the ${p.label} panel layout`,
       disabled: s.panelPreset === key,
       run: () => {
-        s.set({ panelPreset: key as LayoutPreset, panelLayout: p.tabs });
+        s.set({ panelPreset: key as LayoutPreset, panelLayout: presetLayout(key as LayoutPreset) });
         ui.setPanelTab(0);
       },
     })),
@@ -271,6 +277,13 @@ export function allCommands(): Command[] {
       group: 'View',
       label: s.treeLayout === 'compact' ? 'Tree: no crossing lines' : 'Tree: compact',
       run: () => s.set({ treeLayout: s.treeLayout === 'compact' ? 'clear' : 'compact' }),
+    },
+    {
+      id: 'customize',
+      group: 'View',
+      label: 'Customize the panel',
+      keywords: ['tabs', 'views', 'layout', 'arrange'],
+      run: () => ui.setCustomizing(true),
     },
     { id: 'settings', group: 'View', label: 'Settings…', run: () => ui.setSettingsOpen(true) },
   ];

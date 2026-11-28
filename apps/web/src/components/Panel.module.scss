@@ -5,41 +5,91 @@
   min-height: 0;
 }
 
+.tabList {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.customize {
+  margin-left: auto;
+  flex: none;
+}
+
+.panelBody {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .stack {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-
-  > section + section {
-    border-top: 1px solid var(--mantine-color-default-border);
-  }
 }
 
+// Sections. (Their flex and height can be set inline from the layout's sizes.)
 .fill,
 .self {
-  flex: 1;
-  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 48px;
 }
 
-.fill {
+.fill > .viewBody {
   overflow-y: auto;
   padding-top: var(--mantine-spacing-xs);
 }
 
 .self {
-  // games list and tree scroll inside themselves
   min-height: 120px;
 }
 
 .fit {
+  display: flex;
+  flex-direction: column;
   flex: none;
   max-height: 40%;
-  overflow-y: auto;
+  min-height: 0;
+
+  > .viewBody {
+    overflow-y: auto;
+  }
 
   &[data-view='annotate'] {
     max-height: none;
-    overflow: visible;
+  }
+}
+
+.viewBody {
+  flex: 1;
+  min-height: 0;
+}
+
+// Between two stacked views: a line you can drag.
+.divider {
+  position: relative;
+  flex: none;
+  height: 1px;
+  background: var(--mantine-color-default-border);
+  cursor: row-resize;
+  touch-action: none;
+
+  // a taller invisible grab area
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+    z-index: 1;
+  }
+
+  &:hover,
+  &:focus-visible,
+  &:active {
+    background: var(--mantine-color-dimmed);
+    outline: none;
   }
 }
 
@@ -53,4 +103,130 @@
   flex: none;
   margin-top: var(--mantine-spacing-xs);
   padding: 6px 10px;
+}
+
+// ---- customize mode ----
+
+.customizeBar {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: 6px 0;
+}
+
+.customizeHint {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  line-height: 1.3;
+}
+
+.chipBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 2px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-xl);
+  background: var(--mantine-color-body);
+  touch-action: none;
+
+  &[data-selected] {
+    border-color: var(--mantine-color-text);
+  }
+
+  &[data-over] {
+    background: var(--mantine-primary-color-light);
+    border-style: dashed;
+    border-color: var(--mantine-color-text);
+  }
+
+  &[data-dragging] {
+    opacity: 0.4;
+  }
+}
+
+.chipLabel {
+  padding: 2px 8px;
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  cursor: grab;
+}
+
+[data-customizing] {
+  .fill,
+  .self,
+  .fit {
+    margin: 4px 0;
+    border: 1px dashed var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-sm);
+    overflow: hidden;
+
+    &[data-dragging] {
+      opacity: 0.4;
+    }
+  }
+
+  .viewBody {
+    opacity: 0.55;
+    overflow: hidden !important;
+  }
+}
+
+.viewBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 4px;
+  background: var(--mantine-color-default-hover);
+}
+
+.grip {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--mantine-radius-xs);
+  color: var(--mantine-color-dimmed);
+  cursor: grab;
+  touch-action: none;
+}
+
+.viewName {
+  flex: 1;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.addView {
+  align-self: flex-start;
+  flex: none;
+  margin-top: 4px;
+}
+
+.dragChip {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-md);
+  border: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  cursor: grabbing;
+}
+
+.presetDescription {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
 }

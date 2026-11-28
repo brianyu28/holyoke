@@ -60,14 +60,10 @@ test.describe('views', () => {
     await expect(page.getByRole('textbox', { name: 'Comment' })).toBeFocused();
   });
 
-  test('custom tabs and density', async ({ page }) => {
+  test('density', async ({ page }) => {
     await openWith(page, PGN);
     await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Remove tab 4' }).click();
-    await expect(page.getByRole('combobox', { name: 'Side panel' })).toHaveValue('Custom');
     await page.locator('label', { hasText: /^Compact$/ }).click();
-    await page.keyboard.press('Escape');
-    await expect(tab(page, 'Games')).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-density', 'compact');
   });
 });

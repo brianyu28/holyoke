@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { mainline, parseGame, type GameDoc } from '@holyoke/core';
 import { layoutTree } from '../src/state/treeLayout';
-import { LAYOUT_PRESETS, cleanLayout } from '../src/state/layout';
+import {
+  addTab,
+  addView,
+  cleanLayout,
+  moveTab,
+  moveView,
+  presetLayout,
+  removeTab,
+  removeView,
+  resizeViews,
+  sameShape,
+  type PanelLayout,
+  type ViewId,
+} from '../src/state/layout';
 import { forwardLine, nextChild } from '../src/state/game';
 import { SAMPLE_PGN } from '../src/sample';
 
@@ -106,8 +119,59 @@ describe('current line', () => {
 });
 
 describe('panel layout', () => {
-  it('drops empty tabs, duplicates and unknown views', () => {
-    expect(cleanLayout([['moves', 'moves', 'nope'], [], ['tree']])).toEqual([['moves'], ['tree']]);
-    expect(cleanLayout([[]])).toEqual(LAYOUT_PRESETS.standard.tabs);
+  const names = (l: PanelLayout) => l.map((t) => t.views.map((v) => v.view));
+  const layout = (...tabs: ViewId[][]) => cleanLayout(tabs);
+
+  it('reads old layouts and drops empty tabs, repeats and unknown views', () => {
+    const l = cleanLayout([['moves', 'moves', 'nope'], [], ['tree']]);
+    expect(names(l)).toEqual([['moves'], ['tree']]);
+    expect(new Set(l.map((t) => t.id)).size).toBe(2);
+    expect(names(cleanLayout([[]]))).toEqual(names(presetLayout('standard')));
+    expect(cleanLayout([{ id: 'a', views: [{ view: 'tree', size: 2 }, { view: 'x' }] }])).toEqual([
+      { id: 'a', views: [{ view: 'tree', size: 2 }] },
+    ]);
+    // repeated ids get new ones
+    const dup = cleanLayout([
+      { id: 'a', views: ['moves'] },
+      { id: 'a', views: ['tree'] },
+    ]);
+    expect(dup[0]!.id).not.toBe(dup[1]!.id);
+  });
+
+  it('moves, adds and removes tabs', () => {
+    const l = layout(['moves'], ['tree'], ['game']);
+    expect(names(moveTab(l, 0, 2))).toEqual([['tree'], ['game'], ['moves']]);
+    expect(names(addTab(l, 'engine', 0))).toEqual([['moves'], ['engine'], ['tree'], ['game']]);
+    expect(names(removeTab(l, 1))).toEqual([['moves'], ['game']]);
+    expect(removeTab(layout(['moves']), 0)).toHaveLength(1); // never no tabs
+  });
+
+  it('moves views within and between tabs', () => {
+    const l = layout(['engine', 'moves', 'annotate'], ['tree']);
+    expect(names(moveView(l, 0, 2, 0, 0))).toEqual([['annotate', 'engine', 'moves'], ['tree']]);
+    expect(names(moveView(l, 0, 1, 1))).toEqual([
+      ['engine', 'annotate'],
+      ['tree', 'moves'],
+    ]);
+    expect(names(moveView(l, 1, 0, 0, 1))).toEqual([['engine', 'tree', 'moves', 'annotate']]);
+    const both = layout(['engine', 'moves'], ['engine', 'tree']);
+    expect(moveView(both, 0, 0, 1)).toBe(both); // that tab already has it
+  });
+
+  it('adds and removes views; an emptied tab goes', () => {
+    const l = layout(['moves'], ['tree']);
+    expect(names(addView(l, 1, 'next', 0))).toEqual([['moves'], ['next', 'tree']]);
+    expect(addView(l, 0, 'moves')).toBe(l);
+    expect(names(removeView(l, 1, 0))).toEqual([['moves']]);
+  });
+
+  it('sets and resets sizes', () => {
+    const l = resizeViews(layout(['moves', 'annotate']), 0, { 0: 1.5, 1: 200 });
+    expect(l[0]!.views).toEqual([
+      { view: 'moves', size: 1.5 },
+      { view: 'annotate', size: 200 },
+    ]);
+    expect(resizeViews(l, 0, { 1: undefined })[0]!.views[1]).toEqual({ view: 'annotate' });
+    expect(sameShape(l, layout(['moves', 'annotate']))).toBe(true);
   });
 });

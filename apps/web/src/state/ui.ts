@@ -25,6 +25,9 @@ interface UiState {
   setTreeZoom: (zoom: number) => void;
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
+  /** Editing the panel's tabs and views in place. */
+  customizing: boolean;
+  setCustomizing: (on: boolean) => void;
   dialog: 'paste' | 'library' | 'import' | 'setup' | 'merge' | null;
   setDialog: (dialog: UiState['dialog']) => void;
 }
@@ -48,6 +51,8 @@ export const useUi = create<UiState>()((set) => ({
   setGamesQuery: (gamesQuery) => set({ gamesQuery }),
   treeZoom: 1,
   setTreeZoom: (z) => set({ treeZoom: Math.min(2, Math.max(0.4, z)) }),
+  customizing: false,
+  setCustomizing: (customizing) => set({ customizing }),
   settingsOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   dialog: null,
@@ -60,8 +65,10 @@ export function focusCommentEditor() {
   // switch to a tab with the comment editor, unless this one has it
   const tabs = cleanLayout(useSettings.getState().panelLayout);
   const { panelTab, setPanelTab } = useUi.getState();
-  if (!tabs[panelTab]?.includes('annotate')) {
-    const i = tabs.findIndex((t) => t.includes('annotate'));
+  const hasEditor = (t: (typeof tabs)[number] | undefined) =>
+    !!t?.views.some((v) => v.view === 'annotate');
+  if (!hasEditor(tabs[panelTab])) {
+    const i = tabs.findIndex(hasEditor);
     if (i < 0) return;
     setPanelTab(i);
   }
