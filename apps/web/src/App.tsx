@@ -1,8 +1,14 @@
 import { useEffect } from 'react';
 import { ActionIcon, Group, LoadingOverlay, Tooltip } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import { IconArrowBackUp, IconArrowForwardUp, IconSettings } from '@tabler/icons-react';
+import {
+  IconArrowBackUp,
+  IconArrowForwardUp,
+  IconCommand,
+  IconSettings,
+} from '@tabler/icons-react';
+import { spotlight } from '@mantine/spotlight';
 import { BoardResizer } from './components/BoardResizer';
+import { CommandPalette } from './components/CommandPalette';
 import { EvalBar } from './components/EvalBar';
 import { FileDialogs } from './components/FileDialogs';
 import { FileMenu } from './components/FileMenu';
@@ -17,6 +23,7 @@ import { useFileDrop } from './hooks/useFileDrop';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useFile } from './state/file';
 import { useSettings } from './state/settings';
+import { useUi } from './state/ui';
 import { gameStore, useGame } from './state/game';
 import { mod } from './platform';
 import styles from './App.module.scss';
@@ -29,7 +36,8 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.density = density;
   }, [density]);
-  const [settingsOpen, settings] = useDisclosure(false);
+  const settingsOpen = useUi((s) => s.settingsOpen);
+  const setSettingsOpen = useUi((s) => s.setSettingsOpen);
   const canUndo = useGame((s) => s.history.past.length > 0);
   const canRedo = useGame((s) => s.history.future.length > 0);
 
@@ -60,8 +68,23 @@ export function App() {
               <IconArrowForwardUp size={20} />
             </ActionIcon>
           </Tooltip>
+          <Tooltip label={`Commands (${mod}K)`} openDelay={500}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label="Commands"
+              onClick={spotlight.open}
+            >
+              <IconCommand size={20} />
+            </ActionIcon>
+          </Tooltip>
           <Tooltip label="Settings" openDelay={500}>
-            <ActionIcon variant="subtle" color="gray" aria-label="Settings" onClick={settings.open}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label="Settings"
+              onClick={() => setSettingsOpen(true)}
+            >
               <IconSettings size={20} />
             </ActionIcon>
           </Tooltip>
@@ -83,10 +106,11 @@ export function App() {
       <LoadingOverlay visible={!!busy} loaderProps={{ children: busy }} />
       {dragging && <div className={styles.dropHint}>Drop PGN files to open them</div>}
       <FileDialogs />
+      <CommandPalette />
       <UpdatePrompt />
       <MoveEntryModal />
       <MoveMenu />
-      <SettingsDrawer opened={settingsOpen} onClose={settings.close} />
+      <SettingsDrawer opened={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 }

@@ -11,6 +11,12 @@ import {
 } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
 import { openPasted, openRecent } from '../files/actions';
+import { ImportForm } from './ImportDialog';
+import { SetupEditor } from './SetupEditor';
+import { MergeForm } from './MergeDialog';
+import { useMediaQuery } from '@mantine/hooks';
+import { newGame } from '@holyoke/core';
+import { useGame } from '../state/game';
 import { library, type LibraryMeta } from '../files/library';
 import { useFile } from '../state/file';
 import { useUi } from '../state/ui';
@@ -19,6 +25,8 @@ import styles from './FileDialogs.module.scss';
 export function FileDialogs() {
   const dialog = useUi((s) => s.dialog);
   const close = () => useUi.getState().setDialog(null);
+  const phone = useMediaQuery('(max-width: 48em)');
+  const currentFen = useGame((s) => s.doc.nodes[s.currentId]!.fen);
   return (
     <>
       <Modal opened={dialog === 'paste'} onClose={close} title="Paste PGN or FEN" size="lg">
@@ -26,6 +34,28 @@ export function FileDialogs() {
       </Modal>
       <Modal opened={dialog === 'library'} onClose={close} title="Recent files" size="lg">
         <RecentFiles onDone={close} />
+      </Modal>
+      <Modal opened={dialog === 'merge'} onClose={close} title="Merge games into one tree">
+        <MergeForm onDone={close} />
+      </Modal>
+      <Modal opened={dialog === 'import'} onClose={close} title="Import games">
+        <ImportForm onDone={close} />
+      </Modal>
+      <Modal
+        opened={dialog === 'setup'}
+        onClose={close}
+        title="Set up a position"
+        size="auto"
+        fullScreen={phone}
+      >
+        <SetupEditor
+          initialFen={currentFen}
+          onCancel={close}
+          onDone={(fen) => {
+            useFile.getState().addGame(newGame({ fen }));
+            close();
+          }}
+        />
       </Modal>
     </>
   );

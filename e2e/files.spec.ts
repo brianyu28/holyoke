@@ -179,7 +179,7 @@ test.describe('files', () => {
   test('adds, deletes and reorders games', async ({ page }) => {
     await openWith(page, TWO_GAMES);
     await page.getByRole('tab', { name: /Games/ }).click();
-    await page.getByRole('button', { name: 'New game' }).click();
+    await page.getByRole('button', { name: 'New game', exact: true }).click();
     await expect(games(page).getByRole('option')).toHaveCount(3);
     await expect(games(page).getByRole('option', { selected: true })).toContainText('Game 2');
     await page.getByRole('button', { name: 'Move game up' }).click();

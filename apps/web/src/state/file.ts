@@ -49,9 +49,11 @@ interface FileActions {
   /** Start a new file with one empty game (or the given doc). */
   newFile: (doc?: GameDoc) => void;
   selectGame: (index: number) => void;
-  /** Add a new empty game after the current one and show it. */
-  addGame: () => void;
+  /** Add a new game (empty, or the given one) after the current one and show it. */
+  addGame: (doc?: GameDoc) => void;
   duplicateGame: (index: number) => void;
+  /** Remove some games and insert others where the current game is, then show the first. */
+  replaceGames: (remove: readonly number[], insert: readonly GameEntry[]) => void;
   deleteGame: (index: number) => void;
   moveGame: (index: number, delta: number) => void;
   /** The file's PGN text. */
@@ -146,9 +148,10 @@ export const useFile = create<FileStore>()((set, get) => {
       if (index !== get().activeIndex && get().games[index]) show(get().games, index);
     },
 
-    addGame: () => {
+    addGame: (doc) => {
       const { games, activeIndex } = get();
-      edit(games.toSpliced(activeIndex + 1, 0, emptyGame()), activeIndex + 1);
+      const entry = doc ? entryFromDoc(doc) : emptyGame();
+      edit(games.toSpliced(activeIndex + 1, 0, entry), activeIndex + 1);
     },
 
     duplicateGame: (index) => {
@@ -156,6 +159,17 @@ export const useFile = create<FileStore>()((set, get) => {
       const entry = openGame(games[index]!);
       const copy: GameEntry = { ...entry, doc: structuredClone(entry.doc), dirty: true, raw: null };
       edit(games.toSpliced(index + 1, 0, copy), index + 1);
+    },
+
+    replaceGames: (remove, insert) => {
+      const { games, activeIndex } = get();
+      const gone = new Set(remove);
+      const kept = games.filter((_, i) => !gone.has(i));
+      // right after the current game, or where it was if it's removed
+      const before = games.slice(0, activeIndex).filter((_, i) => !gone.has(i)).length;
+      const at = gone.has(activeIndex) ? before : before + 1;
+      const next = kept.toSpliced(at, 0, ...insert);
+      edit(next.length ? next : [emptyGame()], Math.min(at, Math.max(next.length - 1, 0)));
     },
 
     deleteGame: (index) => {

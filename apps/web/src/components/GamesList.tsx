@@ -3,6 +3,8 @@ import { Group, Select, TextInput, UnstyledButton } from '@mantine/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   IconArrowDown,
+  IconArrowMerge,
+  IconChessKnight,
   IconArrowUp,
   IconCopy,
   IconPlus,
@@ -11,6 +13,8 @@ import {
 } from '@tabler/icons-react';
 import { gameTitle, type GameEntry } from '@holyoke/core';
 import { useFile } from '../state/file';
+import { matchingGames } from '../state/gameSearch';
+import { useUi } from '../state/ui';
 import { useSettings } from '../state/settings';
 import { ToolButton } from './ToolButton';
 import styles from './GamesList.module.scss';
@@ -32,17 +36,6 @@ const SORT_HEADER: Record<Exclude<SortKey, 'file'>, string> = {
   event: 'Event',
 };
 
-const SEARCHED = [
-  'White',
-  'Black',
-  'Event',
-  'Site',
-  'Date',
-  'Round',
-  'ECO',
-  'Opening',
-  'Annotator',
-];
 const ROW_HEIGHT = { comfortable: 46, compact: 36 };
 
 const shown = (v: string | undefined) => (v && v !== '?' && !v.startsWith('????') ? v : '');
@@ -51,24 +44,14 @@ const shown = (v: string | undefined) => (v && v !== '?' && !v.startsWith('????'
 export function GamesList() {
   const games = useFile((s) => s.games);
   const active = useFile((s) => s.activeIndex);
-  const [query, setQuery] = useState('');
+  const query = useUi((s) => s.gamesQuery);
+  const setQuery = useUi((s) => s.setGamesQuery);
   const [sort, setSort] = useState<SortKey>('file');
   const deferredQuery = useDeferredValue(query);
   const rowHeight = ROW_HEIGHT[useSettings((s) => s.density)];
 
   const rows = useMemo(() => {
-    let order = games.map((_, i) => i);
-    const words = deferredQuery.toLowerCase().split(/\s+/).filter(Boolean);
-    if (words.length) {
-      const hay = (g: GameEntry) =>
-        SEARCHED.map((k) => g.headers[k] ?? '')
-          .join(' ')
-          .toLowerCase();
-      order = order.filter((i) => {
-        const h = hay(games[i]!);
-        return words.every((w) => h.includes(w));
-      });
-    }
+    const order = matchingGames(games, deferredQuery);
     if (sort !== 'file') {
       const key = SORT_HEADER[sort];
       const val = (i: number) => shown(games[i]!.headers[key]);
@@ -138,6 +121,19 @@ export function GamesList() {
         </ToolButton>
         <ToolButton label="Delete game" onClick={() => deleteGame(active)}>
           <IconTrash size={16} />
+        </ToolButton>
+        <ToolButton
+          label="Merge games into one tree…"
+          disabled={games.length < 2}
+          onClick={() => useUi.getState().setDialog('merge')}
+        >
+          <IconArrowMerge size={16} />
+        </ToolButton>
+        <ToolButton
+          label="New game from a position…"
+          onClick={() => useUi.getState().setDialog('setup')}
+        >
+          <IconChessKnight size={16} />
         </ToolButton>
         <Select
           size="xs"

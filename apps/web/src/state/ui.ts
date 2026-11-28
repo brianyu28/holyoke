@@ -18,9 +18,14 @@ interface UiState {
   /** Index of the side panel's open tab (see settings.panelLayout). */
   panelTab: number;
   setPanelTab: (tab: number) => void;
+  /** The Games tab's search. */
+  gamesQuery: string;
+  setGamesQuery: (q: string) => void;
   treeZoom: number;
   setTreeZoom: (zoom: number) => void;
-  dialog: 'paste' | 'library' | null;
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
+  dialog: 'paste' | 'library' | 'import' | 'setup' | 'merge' | null;
   setDialog: (dialog: UiState['dialog']) => void;
 }
 
@@ -39,8 +44,12 @@ export const useUi = create<UiState>()((set) => ({
   setBrush: (brush) => set({ brush }),
   panelTab: 0,
   setPanelTab: (panelTab) => set({ panelTab }),
+  gamesQuery: '',
+  setGamesQuery: (gamesQuery) => set({ gamesQuery }),
   treeZoom: 1,
   setTreeZoom: (z) => set({ treeZoom: Math.min(2, Math.max(0.4, z)) }),
+  settingsOpen: false,
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   dialog: null,
   setDialog: (dialog) => set({ dialog }),
 }));

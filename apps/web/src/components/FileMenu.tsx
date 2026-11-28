@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Menu, Tooltip, UnstyledButton } from '@mantine/core';
 import {
+  IconArrowMerge,
+  IconChessKnight,
   IconClipboardText,
   IconDeviceFloppy,
   IconFile,
@@ -9,10 +11,12 @@ import {
   IconFolderOpen,
   IconHistory,
   IconMenu2,
+  IconWorldDownload,
 } from '@tabler/icons-react';
 import { backend } from '../files/backends';
 import { newFile, openDialog, openRecent, save, saveAs } from '../files/actions';
 import { library, type LibraryMeta } from '../files/library';
+import { mergeFiles } from '../files/merge';
 import { useFile } from '../state/file';
 import { useUi } from '../state/ui';
 import { mod } from '../platform';
@@ -62,6 +66,18 @@ export function FileMenu() {
         </Menu.Item>
         <Menu.Item leftSection={<IconClipboardText size={16} />} onClick={() => setDialog('paste')}>
           Paste PGN or FEN…
+        </Menu.Item>
+        <Menu.Item
+          leftSection={<IconWorldDownload size={16} />}
+          onClick={() => setDialog('import')}
+        >
+          Import from Lichess or Chess.com…
+        </Menu.Item>
+        <Menu.Item leftSection={<IconChessKnight size={16} />} onClick={() => setDialog('setup')}>
+          Set up a position…
+        </Menu.Item>
+        <Menu.Item leftSection={<IconArrowMerge size={16} />} onClick={() => void mergeFiles()}>
+          Merge files into one tree…
         </Menu.Item>
         <Menu.Divider />
         <Menu.Item

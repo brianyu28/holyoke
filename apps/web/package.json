@@ -30,6 +30,7 @@
     "@mantine/core": "^9.8.2",
     "@mantine/hooks": "^9.8.2",
     "@mantine/notifications": "^9.8.2",
+    "@mantine/spotlight": "^9.8.2",
     "@tabler/icons-react": "^3.53.0",
     "@tanstack/react-virtual": "^3.14.28",
     "chessops": "^0.15.1",

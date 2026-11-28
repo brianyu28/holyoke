@@ -1,6 +1,15 @@
-import { commands, type Evaluation, type NodeId } from '@holyoke/core';
+import { commands, type Evaluation, type GameDoc, type NodeId } from '@holyoke/core';
 import type { BoardShape } from '@holyoke/board';
 import { gameStore } from './game';
+
+/** Whether some move on the path to `id` has a later sibling to swap with. */
+export function canDemote(doc: GameDoc, id: NodeId): boolean {
+  for (let n = doc.nodes[id]!; n.parentId; n = doc.nodes[n.parentId]!) {
+    const sib = doc.nodes[n.parentId]!.children;
+    if (sib.indexOf(n.id) < sib.length - 1) return true;
+  }
+  return false;
+}
 
 /** Edits used from several places (menus, keyboard, annotation bar). */
 export const actions = {

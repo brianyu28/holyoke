@@ -9,7 +9,7 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { extractLine, isMainline, writeGame } from '@holyoke/core';
-import { actions } from '../state/actions';
+import { actions, canDemote } from '../state/actions';
 import { gameStore, useGame } from '../state/game';
 import { focusCommentEditor, useUi } from '../state/ui';
 
@@ -23,14 +23,7 @@ export function MoveMenu() {
 
   const { id } = menu;
   const main = isMainline(doc, id);
-  let canDemote = false; // some move on the path has a later sibling to swap with
-  for (let n = node; n.parentId; n = doc.nodes[n.parentId]!) {
-    const sib = doc.nodes[n.parentId]!.children;
-    if (sib.indexOf(n.id) < sib.length - 1) {
-      canDemote = true;
-      break;
-    }
-  }
+  const demotable = canDemote(doc, id);
   const copy = (text: string) => void navigator.clipboard?.writeText(text);
 
   return (
@@ -64,7 +57,7 @@ export function MoveMenu() {
         </Menu.Item>
         <Menu.Item
           leftSection={<IconArrowDown size={16} />}
-          disabled={!canDemote}
+          disabled={!demotable}
           onClick={() => actions.demote(id)}
         >
           Demote variation
