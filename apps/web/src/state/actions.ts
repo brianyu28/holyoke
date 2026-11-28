@@ -1,0 +1,50 @@
+import { commands, type NodeId } from '@holyoke/core';
+import type { BoardShape } from '@holyoke/board';
+import { gameStore } from './game';
+
+/** Edits used from several places (menus, keyboard, annotation bar). */
+export const actions = {
+  toggleNag(id: NodeId, nag: number) {
+    if (id === gameStore.getState().doc.rootId) return;
+    gameStore.getState().apply('Annotate', (d) => commands.toggleNag(d, id, nag));
+  },
+  setComment(id: NodeId, text: string) {
+    if (!gameStore.getState().doc.nodes[id]) return; // deleted while editing
+    const comments = text.split(/\n\s*\n/);
+    gameStore.getState().apply('Edit comment', (d) => commands.setComments(d, id, comments));
+  },
+  drawShape(id: NodeId, shape: BoardShape) {
+    if (shape.brush === 'paleBlue' || shape.brush === 'paleGrey') return;
+    const color = shape.brush;
+    gameStore
+      .getState()
+      .apply('Draw', (d) => commands.toggleShape(d, id, { color, from: shape.from, to: shape.to }));
+  },
+  clearShapes(id: NodeId) {
+    gameStore.getState().apply('Clear arrows', (d) => commands.setShapes(d, id, []));
+  },
+  deleteFrom(id: NodeId) {
+    const parent = gameStore.getState().doc.nodes[id]?.parentId;
+    if (!parent) return;
+    gameStore.getState().apply(
+      'Delete',
+      (d) => commands.deleteNode(d, id),
+      () => parent,
+    );
+  },
+  deleteAfter(id: NodeId) {
+    gameStore.getState().apply('Delete', (d) => commands.truncateAfter(d, id));
+  },
+  promote(id: NodeId) {
+    gameStore.getState().apply('Promote variation', (d) => commands.promoteVariation(d, id));
+  },
+  demote(id: NodeId) {
+    gameStore.getState().apply('Demote variation', (d) => commands.demoteVariation(d, id));
+  },
+  makeMainline(id: NodeId) {
+    gameStore.getState().apply('Make main line', (d) => commands.makeMainline(d, id));
+  },
+  setHeader(name: string, value: string | null) {
+    gameStore.getState().apply('Edit header', (d) => commands.setHeader(d, name, value));
+  },
+};

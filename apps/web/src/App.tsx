@@ -2,9 +2,10 @@ import { ActionIcon, Group, Title, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconArrowBackUp, IconArrowForwardUp, IconSettings } from '@tabler/icons-react';
 import { GameBoard } from './components/GameBoard';
-import { LineView } from './components/LineView';
 import { MoveEntryModal } from './components/MoveEntryModal';
+import { MoveMenu } from './components/MoveMenu';
 import { NavBar } from './components/NavBar';
+import { Panel } from './components/Panel';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { gameStore, useGame } from './state/game';
@@ -60,11 +61,12 @@ export function App() {
           </div>
           <NavBar />
         </section>
-        <section className={styles.panel} aria-label="Moves">
-          <LineView />
+        <section className={styles.panel} aria-label="Game panel">
+          <Panel />
         </section>
       </main>
       <MoveEntryModal />
+      <MoveMenu />
       <SettingsDrawer opened={settingsOpen} onClose={settings.close} />
     </div>
   );

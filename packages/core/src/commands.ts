@@ -133,10 +133,6 @@ export function setStartingComments(doc: GameDoc, id: NodeId, comments: readonly
   node(doc, id).startingComments = comments.map((c) => c.trim()).filter(Boolean);
 }
 
-export function setGameComments(doc: GameDoc, comments: readonly string[]): void {
-  doc.gameComments = comments.map((c) => c.trim()).filter(Boolean);
-}
-
 /** Toggle a NAG. Setting one from an exclusive group (e.g. `!` vs `?`) replaces the other. */
 export function toggleNag(doc: GameDoc, id: NodeId, nag: number): void {
   const n = node(doc, id);
@@ -178,7 +174,6 @@ export function clearAnnotations(doc: GameDoc, id?: NodeId): void {
     n.shapes = [];
     delete n.eval;
   }
-  if (!id) doc.gameComments = [];
 }
 
 /** Set a header; `null` removes it. New headers are appended. */

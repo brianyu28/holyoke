@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { board, click, currentMove, drag, openWith, squareCenter, touchDrag } from './helpers';
+import {
+  board,
+  click,
+  currentMove,
+  drag,
+  moveButton,
+  openWith,
+  squareCenter,
+  touchDrag,
+} from './helpers';
 
 const SAMPLE = '1. e4 e5 ( 1... c5 2. Nf3 ) 2. Nf3 Nc6 *';
 
@@ -45,12 +54,12 @@ test.describe('desktop', () => {
     await page.keyboard.press('ArrowRight');
     await expect(currentMove(page)).toHaveText('e5');
     await page.keyboard.press('ArrowDown');
-    await expect(currentMove(page)).toHaveText('c5');
+    await expect(currentMove(page)).toHaveText(/c5$/);
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowRight'); // back into the remembered variation
-    await expect(currentMove(page)).toHaveText('c5');
+    await expect(currentMove(page)).toHaveText(/c5$/);
     await page.keyboard.press('End');
-    await expect(currentMove(page)).toHaveText('Nf3');
+    await expect(currentMove(page)).toHaveText(/Nf3$/);
     await page.keyboard.press('Home');
     await expect(currentMove(page)).toHaveCount(0);
   });
@@ -59,13 +68,13 @@ test.describe('desktop', () => {
     await openWith(page, SAMPLE);
     await page.keyboard.press('ArrowRight');
     await drag(page, 'd7', 'd5');
-    await expect(currentMove(page)).toHaveText('d5');
+    await expect(currentMove(page)).toHaveText(/d5$/);
     await page.keyboard.press('ArrowLeft');
-    await expect(page.getByRole('button', { name: '1... d5' })).toBeVisible();
+    await expect(moveButton(page, 'd5')).toBeVisible();
     await page.keyboard.press('ControlOrMeta+z');
-    await expect(page.getByRole('button', { name: '1... d5' })).toHaveCount(0);
+    await expect(moveButton(page, 'd5')).toHaveCount(0);
     await page.keyboard.press('ControlOrMeta+Shift+z');
-    await expect(currentMove(page)).toHaveText('d5');
+    await expect(currentMove(page)).toHaveText(/d5$/);
   });
 
   test('asks how to add a move when set to', async ({ page }) => {
@@ -117,7 +126,7 @@ test.describe('touch', () => {
     await page.getByRole('button', { name: 'Forward (→)' }).click();
     await expect(currentMove(page)).toHaveText('e4');
     await touchDrag(page, 'g8', 'f6');
-    await expect(currentMove(page)).toHaveText('Nf6');
+    await expect(currentMove(page)).toHaveText(/Nf6$/);
     // swipe right on empty squares = back
     await touchDrag(page, 'b5', 'e5');
     await expect(currentMove(page)).toHaveText('e4');

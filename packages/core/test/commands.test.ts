@@ -140,7 +140,7 @@ describe('annotations', () => {
     const e4 = ids(doc, 'e4');
     c.setComments(doc, e4, ['  King pawn. ', '']);
     c.setStartingComments(doc, e4, ['Start:']);
-    c.setGameComments(doc, []);
+    c.setComments(doc, doc.rootId, []);
     c.setHeader(doc, 'White', 'Me');
     c.setHeader(doc, 'Annotator', null);
     c.setHeader(doc, 'Opening', 'Italian');

@@ -68,3 +68,11 @@ describe('diffPieces', () => {
     expect(diffPieces(board('8/8/8/8/8/8/8/8'), board(START))).toEqual([]);
   });
 });
+
+describe('diffPieces tie-breaks', () => {
+  it('prefers the pawn on the same file', () => {
+    // after 1. e4 and a jump that also removed the d-pawn
+    const moves = diffPieces(board(START), board('rnbqkbnr/pppppppp/8/8/4P3/8/PPP2PPP/RNBQKBNR'));
+    expect(moves).toEqual([{ from: sq('e2'), to: sq('e4') }]);
+  });
+});

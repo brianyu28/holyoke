@@ -4,6 +4,8 @@ import { Board, boardTheme, type MoveIntent } from '@holyoke/board';
 import { boardView } from '../state/boardView';
 import { gameStore, useGame } from '../state/game';
 import { useSettings } from '../state/settings';
+import { actions } from '../state/actions';
+import { useUi } from '../state/ui';
 
 const PROMOTION_LETTER = { queen: 'q', rook: 'r', bishop: 'b', knight: 'n', king: 'k', pawn: '' };
 
@@ -14,6 +16,7 @@ export function GameBoard({ className }: { className?: string }) {
   const nextChild = useGame((s) => s.lastChild[s.currentId]);
   const orientation = useGame((s) => s.orientation);
   const settings = useSettings();
+  const brush = useUi((s) => s.brush);
 
   const view = useMemo(
     () =>
@@ -46,6 +49,8 @@ export function GameBoard({ className }: { className?: string }) {
       coordinates={settings.coordinates}
       animationMs={settings.animation ? 150 : 0}
       onMove={onMove}
+      drawBrush={brush}
+      onDrawShape={(shape) => actions.drawShape(gameStore.getState().currentId, shape)}
       onSwipe={(dir) =>
         dir === 'left' ? gameStore.getState().forward() : gameStore.getState().back()
       }

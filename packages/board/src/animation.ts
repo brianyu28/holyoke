@@ -1,4 +1,4 @@
-import { squareDistance } from './geometry';
+import { squareFile, squareRank } from 'chessops/util';
 import type { Piece, Square } from './types';
 
 export interface PieceMove {
@@ -7,6 +7,10 @@ export interface PieceMove {
 }
 
 const same = (a: Piece, b: Piece) => a.color === b.color && a.role === b.role;
+
+/** Squared straight-line distance (so e2→e4 is nearer than d2→e4). */
+const dist2 = (a: Square, b: Square) =>
+  (squareFile(a) - squareFile(b)) ** 2 + (squareRank(a) - squareRank(b)) ** 2;
 
 /**
  * Work out which pieces moved between two positions, for animation. Each newly occupied square
@@ -33,8 +37,7 @@ export function diffPieces(
     const pick = (ok: (p: Piece) => boolean) => {
       let best = -1;
       vacated.forEach(([from, p], i) => {
-        if (ok(p) && (best < 0 || squareDistance(from, to) < squareDistance(vacated[best]![0], to)))
-          best = i;
+        if (ok(p) && (best < 0 || dist2(from, to) < dist2(vacated[best]![0], to))) best = i;
       });
       return best;
     };

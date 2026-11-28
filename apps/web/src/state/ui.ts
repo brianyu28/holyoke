@@ -1,0 +1,42 @@
+import { create } from 'zustand';
+import type { Brush } from '@holyoke/board';
+import type { NodeId } from '@holyoke/core';
+
+interface UiState {
+  /** Variations shown collapsed, by their first move. */
+  collapsed: ReadonlySet<NodeId>;
+  toggleCollapsed: (id: NodeId) => void;
+  /** Open context menu for a move, at viewport coordinates. */
+  menu: { id: NodeId; x: number; y: number } | null;
+  openMenu: (id: NodeId, x: number, y: number) => void;
+  closeMenu: () => void;
+  /** Brush for drawing arrows/circles without modifier keys (and on touch). */
+  brush: Extract<Brush, 'green' | 'red' | 'blue' | 'yellow'>;
+  setBrush: (brush: UiState['brush']) => void;
+  panelTab: 'moves' | 'game';
+  setPanelTab: (tab: UiState['panelTab']) => void;
+}
+
+export const useUi = create<UiState>()((set) => ({
+  collapsed: new Set(),
+  toggleCollapsed: (id) =>
+    set((s) => {
+      const next = new Set(s.collapsed);
+      if (!next.delete(id)) next.add(id);
+      return { collapsed: next };
+    }),
+  menu: null,
+  openMenu: (id, x, y) => set({ menu: { id, x, y } }),
+  closeMenu: () => set({ menu: null }),
+  brush: 'green',
+  setBrush: (brush) => set({ brush }),
+  panelTab: 'moves',
+  setPanelTab: (panelTab) => set({ panelTab }),
+}));
+
+/** Focus the comment editor (it registers itself under this id). */
+export const COMMENT_EDITOR_ID = 'holyoke-comment-editor';
+export function focusCommentEditor() {
+  useUi.getState().setPanelTab('moves');
+  requestAnimationFrame(() => document.getElementById(COMMENT_EDITOR_ID)?.focus());
+}

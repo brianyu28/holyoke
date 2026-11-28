@@ -22,7 +22,7 @@ export function shape(doc: GameDoc): unknown {
       children: children.map(rec),
     };
   };
-  return { headers: doc.headers, gameComments: doc.gameComments, tree: rec(doc.rootId) };
+  return { headers: doc.headers, tree: rec(doc.rootId) };
 }
 
 /** Find the node reached by a sequence of SANs from the root. */

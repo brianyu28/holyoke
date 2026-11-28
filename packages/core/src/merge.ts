@@ -21,7 +21,7 @@ export function mergeInto(dst: GameDoc, src: GameDoc): Omit<MergeStats, 'games'>
   if (dst.nodes[dst.rootId]!.fen !== src.nodes[src.rootId]!.fen) {
     throw new Error('Games start from different positions');
   }
-  for (const c of src.gameComments) if (!dst.gameComments.includes(c)) dst.gameComments.push(c);
+  combine(dst.nodes[dst.rootId]!, src.nodes[src.rootId]!); // game comments and shapes
 
   const stack: [NodeId, NodeId][] = [[src.rootId, dst.rootId]];
   while (stack.length) {

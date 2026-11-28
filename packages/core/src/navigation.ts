@@ -97,3 +97,22 @@ export function walk(doc: GameDoc, from: NodeId = doc.rootId): NodeId[] {
   }
   return out;
 }
+
+/**
+ * A copy of the game with only the moves leading to `id`: annotations along the way are kept,
+ * other variations and the moves after `id` are dropped.
+ */
+export function extractLine(doc: GameDoc, id: NodeId): GameDoc {
+  const path = [doc.rootId, ...pathTo(doc, id)];
+  const nodes: Record<NodeId, MoveNode> = {};
+  path.forEach((nid, i) => {
+    const next = path[i + 1];
+    nodes[nid] = { ...structuredClone(get(doc, nid)), children: next ? [next] : [] };
+  });
+  return {
+    headers: doc.headers.map(([k, v]): [string, string] => [k, v]),
+    rootId: doc.rootId,
+    nodes,
+    nextId: doc.nextId,
+  };
+}

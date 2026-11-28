@@ -59,7 +59,9 @@ describe('parseGame', () => {
     const { doc, errors } = parseGame(fixture('opening.pgn'));
     expect(errors).toEqual([]);
     expect(line(doc)).toMatch(/^e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4\+/);
-    expect(doc.gameComments).toEqual(['The Italian Game: quick development aimed at f7.']);
+    expect(doc.nodes[doc.rootId]!.comments).toEqual([
+      'The Italian Game: quick development aimed at f7.',
+    ]);
 
     const bc4 = nodeAt(doc, 'e4', 'e5', 'Nf3', 'Nc6', 'Bc4');
     expect(bc4.nags).toEqual([1]);

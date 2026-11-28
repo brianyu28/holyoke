@@ -12,7 +12,16 @@ import { isLightSquare, isPromotionRank, squareToXY, xyToSquare } from './geomet
 import { pieceUrl } from './pieces';
 import { Shapes } from './Shapes';
 import { HIGHLIGHT } from './themes';
-import type { BoardShape, BoardTheme, Color, MoveIntent, Piece, Role, Square } from './types';
+import type {
+  BoardShape,
+  BoardTheme,
+  Brush,
+  Color,
+  MoveIntent,
+  Piece,
+  Role,
+  Square,
+} from './types';
 import styles from './Board.module.scss';
 
 export interface BoardProps {
@@ -37,20 +46,40 @@ export interface BoardProps {
   onMove?: (move: MoveIntent) => void;
   /** Horizontal swipe on an empty part of the board (touch). */
   onSwipe?: (direction: 'left' | 'right') => void;
+  /**
+   * An arrow or circle drawn by the user: right-drag with a mouse (Shift = red, Alt = blue,
+   * Shift+Alt = yellow), or long-press then drag on a touch screen. Omit to disable drawing.
+   */
+  onDrawShape?: (shape: BoardShape) => void;
+  /** Brush for drawing without modifier keys (and always on touch). */
+  drawBrush?: Brush;
   className?: string;
 }
 
 const PROMOTION_ROLES: Role[] = ['queen', 'knight', 'rook', 'bishop'];
 const DRAG_THRESHOLD = 0.12; // squares
+const LONG_PRESS_MS = 450;
 
 interface PointerState {
   pointerId: number;
-  kind: 'piece' | 'swipe';
+  kind: 'piece' | 'swipe' | 'draw';
   from: Square | null;
   startX: number;
   startY: number;
   moved: boolean;
   wasSelected: boolean;
+  brush: Brush;
+  longPress?: ReturnType<typeof setTimeout>;
+}
+
+const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
+
+function brushFor(e: { shiftKey: boolean; altKey: boolean; metaKey: boolean }, base: Brush): Brush {
+  const alt = e.altKey || (e.metaKey && !isMac);
+  if (e.shiftKey && alt) return 'yellow';
+  if (e.shiftKey) return 'red';
+  if (alt) return 'blue';
+  return base;
 }
 
 export function Board({
@@ -68,6 +97,8 @@ export function Board({
   animationMs = 150,
   onMove,
   onSwipe,
+  onDrawShape,
+  drawBrush = 'green',
   className,
 }: BoardProps) {
   const id = useId().replace(/:/g, '');
@@ -77,6 +108,7 @@ export function Board({
   const skipAnimation = useRef<{ from: Square; to: Square } | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
   const [drag, setDrag] = useState<{ from: Square; x: number; y: number } | null>(null);
+  const [drawing, setDrawing] = useState<BoardShape | null>(null);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square; color: Color } | null>(
     null,
   );
@@ -140,43 +172,73 @@ export function Board({
     onMove?.({ from, to });
   };
 
+  const capture = (pointerId: number) => {
+    try {
+      svgRef.current!.setPointerCapture(pointerId);
+    } catch {
+      // stale or synthetic pointer: capture is optional
+    }
+  };
+
+  const startDrawing = (p: PointerState, from: Square) => {
+    clearTimeout(p.longPress);
+    p.kind = 'draw';
+    p.from = from;
+    setSelected(null);
+    setDrag(null);
+    setDrawing({ from, to: from, brush: p.brush });
+  };
+
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (e.button !== 0 || promotion) return;
+    if (promotion) return;
     const [x, y] = boardPoint(e);
     const sq = xyToSquare(x, y, orientation);
     if (sq === null) return;
+    const secondary = e.button === 2 || (e.button === 0 && e.ctrlKey && isMac);
+    if (secondary) {
+      if (!onDrawShape) return;
+      capture(e.pointerId);
+      const p: PointerState = {
+        pointerId: e.pointerId,
+        kind: 'draw',
+        from: sq,
+        startX: x,
+        startY: y,
+        moved: false,
+        wasSelected: false,
+        brush: brushFor(e, drawBrush),
+      };
+      pointer.current = p;
+      startDrawing(p, sq);
+      return;
+    }
+    if (e.button !== 0) return;
     if (selected !== null && selected !== sq && isDest(selected, sq)) {
       setSelected(null);
       complete(selected, sq, false);
       return;
     }
-    try {
-      svgRef.current!.setPointerCapture(e.pointerId);
-    } catch {
-      // stale or synthetic pointer: capture is optional
-    }
-    if (movable(sq)) {
-      pointer.current = {
-        pointerId: e.pointerId,
-        kind: 'piece',
-        from: sq,
-        startX: x,
-        startY: y,
-        moved: false,
-        wasSelected: selected === sq,
-      };
-      setSelected(sq);
-    } else {
-      setSelected(null);
-      pointer.current = {
-        pointerId: e.pointerId,
-        kind: 'swipe',
-        from: null,
-        startX: x,
-        startY: y,
-        moved: false,
-        wasSelected: false,
-      };
+    capture(e.pointerId);
+    const p: PointerState = {
+      pointerId: e.pointerId,
+      kind: movable(sq) ? 'piece' : 'swipe',
+      from: movable(sq) ? sq : null,
+      startX: x,
+      startY: y,
+      moved: false,
+      wasSelected: selected === sq,
+      brush: drawBrush,
+    };
+    pointer.current = p;
+    setSelected(p.kind === 'piece' ? sq : null);
+    // Touch: holding still turns the gesture into drawing.
+    if (e.pointerType !== 'mouse' && onDrawShape) {
+      p.longPress = setTimeout(() => {
+        if (pointer.current === p && !p.moved) {
+          startDrawing(p, sq);
+          navigator.vibrate?.(10);
+        }
+      }, LONG_PRESS_MS);
     }
   };
 
@@ -184,7 +246,15 @@ export function Board({
     const p = pointer.current;
     if (!p || p.pointerId !== e.pointerId) return;
     const [x, y] = boardPoint(e);
-    if (!p.moved && Math.hypot(x - p.startX, y - p.startY) > DRAG_THRESHOLD) p.moved = true;
+    if (p.kind === 'draw') {
+      const to = xyToSquare(x, y, orientation);
+      if (to !== null && to !== drawing?.to) setDrawing({ from: p.from!, to, brush: p.brush });
+      return;
+    }
+    if (!p.moved && Math.hypot(x - p.startX, y - p.startY) > DRAG_THRESHOLD) {
+      p.moved = true;
+      clearTimeout(p.longPress);
+    }
     if (p.kind === 'piece' && p.moved) setDrag({ from: p.from!, x, y });
   };
 
@@ -192,8 +262,15 @@ export function Board({
     const p = pointer.current;
     if (!p || p.pointerId !== e.pointerId) return;
     pointer.current = null;
+    clearTimeout(p.longPress);
     setDrag(null);
     const [x, y] = boardPoint(e);
+    if (p.kind === 'draw') {
+      const to = xyToSquare(x, y, orientation) ?? drawing?.to ?? p.from!;
+      setDrawing(null);
+      onDrawShape?.({ from: p.from!, to, brush: p.brush });
+      return;
+    }
     if (p.kind === 'swipe') {
       const dx = x - p.startX;
       if (e.pointerType !== 'mouse' && Math.abs(dx) > 1 && Math.abs(dx) > Math.abs(y - p.startY)) {
@@ -211,8 +288,10 @@ export function Board({
   };
 
   const onPointerCancel = () => {
+    clearTimeout(pointer.current?.longPress);
     pointer.current = null;
     setDrag(null);
+    setDrawing(null);
   };
 
   const choosePromotion = (role: Role | null) => {
@@ -326,6 +405,14 @@ export function Board({
 
       <Shapes shapes={shapes} orientation={orientation} idPrefix={`${id}-u`} width={0.16} />
       <Shapes shapes={autoShapes} orientation={orientation} idPrefix={`${id}-a`} width={0.12} />
+      {drawing && (
+        <Shapes
+          shapes={[{ ...drawing, opacity: 0.6 }]}
+          orientation={orientation}
+          idPrefix={`${id}-d`}
+          width={0.16}
+        />
+      )}
 
       {/* dragged piece follows the pointer (lifted above the finger on touch screens) */}
       {dragged && drag && (

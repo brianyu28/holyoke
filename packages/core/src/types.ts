@@ -43,9 +43,11 @@ export interface GameDoc {
   /** Tag pairs in file order. */
   headers: [string, string][];
   rootId: NodeId;
+  /**
+   * All positions. The root's `comments`, `shapes` and `rawCommands` are the game comment (the
+   * comment before the first move); its `startingComments` and `nags` are unused.
+   */
   nodes: Record<NodeId, MoveNode>;
-  /** Comments before the first move. */
-  gameComments: string[];
   /** Next value for node id allocation (kept in the doc so undo/redo reproduces ids). */
   nextId: number;
 }

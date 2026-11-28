@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   continuation,
+  extractLine,
   isAncestor,
   isMainline,
   isWhiteMove,
@@ -126,6 +127,30 @@ describe('navigation', () => {
     expect(order[0]).toBe(doc.rootId);
     const sans = order.map((id) => doc.nodes[id]!.san);
     expect(sans.indexOf('Bc5')).toBeLessThan(sans.indexOf('Bb5'));
+  });
+});
+
+describe('extractLine', () => {
+  it('keeps the path and its annotations, drops everything else', () => {
+    const doc = parseGame(fixture('opening.pgn')).doc;
+    const a6 = nodeAt(doc, 'e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6');
+    const extracted = extractLine(doc, a6.id);
+    expect(movetext(writeGame(extracted))).toBe(
+      '{ The Italian Game: quick development aimed at f7. } 1. e4 e5 2. Nf3 Nc6 ' +
+        '{ The other main try: } 3. Bb5 { The Ruy Lopez. } a6 *',
+    );
+    expect(Object.keys(doc.nodes).length).toBeGreaterThan(Object.keys(extracted.nodes).length);
+    expect(nodeAt(doc, 'e4', 'e5', 'Nf3', 'Nc6').children).toHaveLength(3); // source untouched
+  });
+});
+
+describe('game comment on the root', () => {
+  it('reads and writes text and shapes before the first move', () => {
+    const doc = parseGame('{ Start here. [%cal Ge2e4] } 1. e4 *').doc;
+    const root = doc.nodes[doc.rootId]!;
+    expect(root.comments).toEqual(['Start here.']);
+    expect(root.shapes).toEqual([{ color: 'green', from: 12, to: 28 }]);
+    expect(movetext(writeGame(doc))).toBe('{ Start here. [%cal Ge2e4] } 1. e4 *');
   });
 });
 

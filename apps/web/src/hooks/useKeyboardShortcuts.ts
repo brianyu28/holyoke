@@ -1,16 +1,22 @@
 import { useEffect } from 'react';
+import { MOVE_NAGS } from '@holyoke/core';
+import { actions } from '../state/actions';
 import { gameStore } from '../state/game';
+import { focusCommentEditor } from '../state/ui';
 
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement &&
   (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
 
-/** Global keyboard navigation. Ignored while typing in a field or when a modal is open. */
+/**
+ * Global shortcuts: navigation, undo/redo, NAGs (1–6), delete, comment (C), flip (F).
+ * Ignored while typing in a field or when a dialog or menu is open.
+ */
 export function useKeyboardShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target) || e.altKey) return;
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
       const g = gameStore.getState();
       const mod = e.metaKey || e.ctrlKey;
       let handled = true;
@@ -30,6 +36,9 @@ export function useKeyboardShortcuts() {
       else if (e.key === 'Home') g.toStart();
       else if (e.key === 'End') g.toEnd();
       else if (e.key === 'f' || e.key === 'F') g.flip();
+      else if (e.key === 'c' || e.key === 'C') focusCommentEditor();
+      else if (e.key === 'Delete' || e.key === 'Backspace') actions.deleteFrom(g.currentId);
+      else if (/^[1-6]$/.test(e.key)) actions.toggleNag(g.currentId, MOVE_NAGS[Number(e.key) - 1]!);
       else handled = false;
       if (handled) e.preventDefault();
     };

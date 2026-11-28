@@ -48,7 +48,7 @@ export function newGame(options: { fen?: string; headers?: [string, string][] } 
     if (i >= 0) headers[i] = [k, v];
     else headers.push([k, v]);
   }
-  const doc: GameDoc = { headers, rootId: '', nodes: {}, gameComments: [], nextId: 0 };
+  const doc: GameDoc = { headers, rootId: '', nodes: {}, nextId: 0 };
   doc.rootId = createNode(doc, {
     parentId: null,
     san: '',
@@ -71,7 +71,6 @@ export function fromChessops(game: Game<PgnNodeData>): ParseResult {
     headers: [...game.headers],
     rootId: '',
     nodes: {},
-    gameComments: game.comments ?? [],
     nextId: 0,
   };
   if (start.isErr || rules !== 'chess') {
@@ -95,6 +94,7 @@ export function fromChessops(game: Game<PgnNodeData>): ParseResult {
     ply: plyOf(pos0),
   });
   doc.rootId = root.id;
+  applyComments(root, game.comments ?? []);
 
   // Iterative DFS (deep games would overflow the stack recursively).
   const stack: { src: Node<PgnNodeData>; parent: MoveNode }[] = [{ src: game.moves, parent: root }];
@@ -126,6 +126,7 @@ const moveLabel = (parentPly: number) =>
   `${Math.floor(parentPly / 2) + 1}${parentPly % 2 === 0 ? '.' : '...'} `;
 
 export function toChessops(doc: GameDoc): Game<PgnNodeData> {
+  const rootComments = writeComments(doc.nodes[doc.rootId]!);
   const moves = new Node<PgnNodeData>();
   const stack: { id: NodeId; out: Node<PgnNodeData> }[] = [{ id: doc.rootId, out: moves }];
   while (stack.length) {
@@ -145,7 +146,7 @@ export function toChessops(doc: GameDoc): Game<PgnNodeData> {
   }
   return {
     headers: new Map(doc.headers),
-    comments: doc.gameComments.length ? [...doc.gameComments] : undefined,
+    comments: rootComments.length ? rootComments : undefined,
     moves,
   };
 }

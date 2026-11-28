@@ -1,0 +1,156 @@
+.root {
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.6;
+  -webkit-touch-callout: none;
+}
+
+.empty {
+  margin: var(--mantine-spacing-md) 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.gameComment {
+  padding: 4px 8px 8px;
+}
+
+.mainline {
+  display: grid;
+  grid-template-columns: 2.6em 1fr 1fr;
+  align-items: stretch;
+}
+
+.index {
+  padding: 3px 0.6em 3px 0;
+  color: var(--mantine-color-dimmed);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  background: var(--mantine-color-default-hover);
+}
+
+.filler {
+  padding: 3px 8px;
+  color: var(--mantine-color-dimmed);
+}
+
+.move,
+.inlineMove {
+  border-radius: var(--mantine-radius-xs);
+  font-weight: 500;
+  -webkit-user-select: none;
+  user-select: none;
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+
+  &[data-current] {
+    background: var(--mantine-primary-color-light);
+    color: var(--mantine-primary-color-light-color);
+  }
+
+  // move-quality NAG colors (lichess palette)
+  &[data-nag='1'] .nags {
+    color: #22ac38;
+  }
+  &[data-nag='2'] .nags {
+    color: #e69f00;
+  }
+  &[data-nag='3'] .nags {
+    color: #168226;
+  }
+  &[data-nag='4'] .nags {
+    color: #df5353;
+  }
+  &[data-nag='5'] .nags {
+    color: #ea45d8;
+  }
+  &[data-nag='6'] .nags {
+    color: #56b4e9;
+  }
+}
+
+.move {
+  padding: 3px 8px;
+}
+
+.inlineMove {
+  padding: 0 3px;
+  margin-right: 2px;
+}
+
+.number {
+  margin-right: 0.2em;
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
+}
+
+.nags {
+  margin-left: 1px;
+  font-weight: 600;
+}
+
+.interrupt {
+  grid-column: 1 / -1;
+  padding: 6px 8px 8px;
+  border-top: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.comment {
+  margin-right: 0.4em;
+  color: var(--mantine-color-text);
+  opacity: 0.75;
+  font-style: italic;
+  white-space: pre-wrap;
+}
+
+.interrupt > .comment {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.variation {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 2px 0 2px 2px;
+  padding-left: 4px;
+  border-left: 2px solid var(--mantine-color-default-border);
+}
+
+.toggle {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+  color: var(--mantine-color-dimmed);
+
+  &:hover {
+    color: var(--mantine-color-text);
+  }
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+}
+
+.nested {
+  color: var(--mantine-color-dimmed);
+
+  .inlineMove {
+    color: var(--mantine-color-text);
+    font-weight: 400;
+  }
+}
+
+.more {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}
+
+.result {
+  margin: var(--mantine-spacing-sm) 0;
+  text-align: center;
+  font-weight: 600;
+}
