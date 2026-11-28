@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ActionIcon, Group, LoadingOverlay, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconArrowBackUp, IconArrowForwardUp, IconSettings } from '@tabler/icons-react';
+import { BoardResizer } from './components/BoardResizer';
 import { FileDialogs } from './components/FileDialogs';
 import { FileMenu } from './components/FileMenu';
 import { GameBoard } from './components/GameBoard';
@@ -10,6 +11,7 @@ import { MoveMenu } from './components/MoveMenu';
 import { NavBar } from './components/NavBar';
 import { Panel } from './components/Panel';
 import { SettingsDrawer } from './components/SettingsDrawer';
+import { UpdatePrompt } from './components/UpdatePrompt';
 import { useFileDrop } from './hooks/useFileDrop';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useFile } from './state/file';
@@ -66,10 +68,11 @@ export function App() {
       </header>
       <main className={styles.main}>
         <section className={styles.boardArea} aria-label="Board">
-          <div className={styles.boardBox}>
+          <div className={styles.boardBox} data-board-box>
             <GameBoard />
           </div>
           <NavBar />
+          <BoardResizer />
         </section>
         <section className={styles.panel} aria-label="Game panel">
           <Panel />
@@ -78,6 +81,7 @@ export function App() {
       <LoadingOverlay visible={!!busy} loaderProps={{ children: busy }} />
       {dragging && <div className={styles.dropHint}>Drop PGN files to open them</div>}
       <FileDialogs />
+      <UpdatePrompt />
       <MoveEntryModal />
       <MoveMenu />
       <SettingsDrawer opened={settingsOpen} onClose={settings.close} />

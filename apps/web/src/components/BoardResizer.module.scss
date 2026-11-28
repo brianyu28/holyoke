@@ -1,0 +1,26 @@
+.handle {
+  display: none;
+
+  // only where the board sits above the panel
+  @media (max-width: 64em) and (orientation: portrait) {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 16px;
+    margin-top: -4px;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+}
+
+.grip {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mantine-color-default-border);
+
+  .handle:hover &,
+  .handle:active & {
+    background: var(--mantine-color-dimmed);
+  }
+}

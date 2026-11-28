@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "types": ["vite/client", "wicg-file-system-access"]
+    "types": ["vite/client", "wicg-file-system-access", "vite-plugin-pwa/react"]
   },
   "include": ["src", "vite.config.ts"]
 }

@@ -63,8 +63,14 @@ $nav-height: 56px;
     calc(100vw - 340px - 3 * var(--mantine-spacing-lg))
   );
 
+  // phones and portrait tablets: full width, or smaller if resized with the handle (see
+  // BoardResizer), always leaving room for the panel
   @media (max-width: 64em) and (orientation: portrait) {
-    width: 100vw;
+    width: min(
+      calc(100vw * var(--hk-board-scale, 1)),
+      calc(100dvh - #{$header-height} - #{$nav-height} - 220px)
+    );
+    margin: 0 auto;
   }
 }
 

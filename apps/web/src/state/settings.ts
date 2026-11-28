@@ -21,6 +21,8 @@ export interface Settings {
   density: Density;
   treeDirection: TreeDirection;
   treeLayout: TreeLayoutMode;
+  /** Board width on phones and portrait tablets, as a fraction of the screen width. */
+  boardScale: number;
   /** Which views the side panel shows, as tabs of stacked views. */
   panelLayout: PanelLayout;
   /** The preset `panelLayout` came from, or 'custom' once edited. */
@@ -37,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   density: 'comfortable',
   treeDirection: 'horizontal',
   treeLayout: 'clear',
+  boardScale: 1,
   panelLayout: LAYOUT_PRESETS.standard.tabs,
   panelPreset: 'standard',
 };

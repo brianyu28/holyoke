@@ -131,4 +131,16 @@ test.describe('touch', () => {
     await touchDrag(page, 'b5', 'e5');
     await expect(currentMove(page)).toHaveText('e4');
   });
+
+  test('resizes the board with the handle under it', async ({ page }) => {
+    await openWith(page, SAMPLE);
+    const full = (await board(page).boundingBox())!.width;
+    const handle = page.getByRole('separator', { name: 'Resize board' });
+    await handle.tap();
+    await expect.poll(async () => (await board(page).boundingBox())!.width).toBeLessThan(full - 40);
+    await page.reload();
+    await expect.poll(async () => (await board(page).boundingBox())!.width).toBeLessThan(full - 40);
+    await handle.tap();
+    await expect.poll(async () => (await board(page).boundingBox())!.width).toBeCloseTo(full, 0);
+  });
 });

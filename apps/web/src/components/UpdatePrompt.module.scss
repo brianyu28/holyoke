@@ -1,0 +1,8 @@
+.prompt {
+  position: fixed;
+  right: var(--mantine-spacing-md);
+  bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
+  z-index: 400;
+  max-width: calc(100vw - 2 * var(--mantine-spacing-md));
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
