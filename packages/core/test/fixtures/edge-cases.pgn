@@ -1,0 +1,17 @@
+﻿; a leading line comment
+% an escape line
+[Event "Edge \"quoted\" event"]
+[Site "?"]
+[Result "*"]
+
+{ A comment that mentions
+[Event "Not a header"] inside braces }
+1. e4!? e5 ; rest-of-line comment
+2. Nf3 $1 Nc6 { first } { second } 3. Bb5 *
+
+1. d4 d5 2. c4 1-0
+
+[Event "After headerless"]
+[Result "0-1"]
+
+1. f3 e5 2. g4?? Qh4# 0-1

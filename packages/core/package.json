@@ -1,0 +1,18 @@
+{
+  "name": "@holyoke/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "chessops": "^0.15.1",
+    "immer": "^11.2.13"
+  }
+}

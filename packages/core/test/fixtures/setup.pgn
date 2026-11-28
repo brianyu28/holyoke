@@ -1,0 +1,26 @@
+[Event "King and pawn"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[SetUp "1"]
+[FEN "8/8/8/4k3/8/8/4P3/4K3 w - - 0 1"]
+
+1. Kd2 Kd4 ( 1... Ke4 2. Kc3 ) 2. e3+ Ke4 *
+
+[Event "Black to move"]
+[Result "*"]
+[SetUp "1"]
+[FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]
+
+1... e5 2. Nf3 *
+
+[Event "Chess960"]
+[Result "*"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "nrbqkbrn/pppppppp/8/8/8/8/PPPPPPPP/NRBQKBRN w GBgb - 0 1"]
+
+1. e4 e5 *
