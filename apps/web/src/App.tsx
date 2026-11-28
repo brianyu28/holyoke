@@ -1,12 +1,21 @@
-import { useMemo } from 'react';
-import { Group, Text, Title } from '@mantine/core';
-import { getHeader, mainline, moveNumber, isWhiteMove, nagGlyph, parseGame } from '@holyoke/core';
-import { SAMPLE_PGN } from './sample';
+import { ActionIcon, Group, Title, Tooltip } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { IconArrowBackUp, IconArrowForwardUp, IconSettings } from '@tabler/icons-react';
+import { GameBoard } from './components/GameBoard';
+import { LineView } from './components/LineView';
+import { MoveEntryModal } from './components/MoveEntryModal';
+import { NavBar } from './components/NavBar';
+import { SettingsDrawer } from './components/SettingsDrawer';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { gameStore, useGame } from './state/game';
 import styles from './App.module.scss';
 
 export function App() {
-  const { doc } = useMemo(() => parseGame(SAMPLE_PGN), []);
-  const moves = mainline(doc).map((id) => doc.nodes[id]!);
+  useKeyboardShortcuts();
+  const [settingsOpen, settings] = useDisclosure(false);
+  const canUndo = useGame((s) => s.history.past.length > 0);
+  const canRedo = useGame((s) => s.history.future.length > 0);
+  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 
   return (
     <div className={styles.app}>
@@ -14,26 +23,49 @@ export function App() {
         <Title order={1} className={styles.wordmark}>
           Holyoke
         </Title>
+        <Group gap={4}>
+          <Tooltip label={`Undo (${mod}Z)`} openDelay={500}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label="Undo"
+              disabled={!canUndo}
+              onClick={() => gameStore.getState().undo()}
+            >
+              <IconArrowBackUp size={20} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={`Redo (${mod}⇧Z)`} openDelay={500}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              aria-label="Redo"
+              disabled={!canRedo}
+              onClick={() => gameStore.getState().redo()}
+            >
+              <IconArrowForwardUp size={20} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label="Settings" openDelay={500}>
+            <ActionIcon variant="subtle" color="gray" aria-label="Settings" onClick={settings.open}>
+              <IconSettings size={20} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
       </header>
       <main className={styles.main}>
         <section className={styles.boardArea} aria-label="Board">
-          <div className={styles.boardPlaceholder} />
+          <div className={styles.boardBox}>
+            <GameBoard />
+          </div>
+          <NavBar />
         </section>
         <section className={styles.panel} aria-label="Moves">
-          <Text size="sm" c="dimmed">
-            {getHeader(doc, 'Event')}
-          </Text>
-          <Group gap={6} className={styles.moves}>
-            {moves.map((n) => (
-              <span key={n.id}>
-                {isWhiteMove(n) && <span className={styles.moveNumber}>{moveNumber(n)}</span>}
-                {n.san}
-                {n.nags.map(nagGlyph).join('')}
-              </span>
-            ))}
-          </Group>
+          <LineView />
         </section>
       </main>
+      <MoveEntryModal />
+      <SettingsDrawer opened={settingsOpen} onClose={settings.close} />
     </div>
   );
 }

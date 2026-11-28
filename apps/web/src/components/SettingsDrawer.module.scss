@@ -1,0 +1,11 @@
+.theme {
+  display: grid;
+  grid-template-columns: 16px 16px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+
+  &[data-active] {
+    border-color: var(--mantine-primary-color-filled);
+  }
+}

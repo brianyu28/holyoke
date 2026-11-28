@@ -2,3 +2,5 @@ local/
 **/dist/
 pnpm-lock.yaml
 **/*.pgn
+test-results/
+playwright-report/

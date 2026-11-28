@@ -1,0 +1,41 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { DEFAULT_BOARD_THEME, DEFAULT_PIECE_SET } from '@holyoke/board';
+
+/** What happens when a played move differs from the moves already in the game. */
+export type MoveEntryMode = 'variation' | 'ask';
+
+export interface Settings {
+  boardTheme: string;
+  pieceSet: string;
+  coordinates: boolean;
+  /** Arrows for the moves that follow the current position (main line and variations). */
+  variationArrows: boolean;
+  animation: boolean;
+  moveEntry: MoveEntryMode;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  boardTheme: DEFAULT_BOARD_THEME.name,
+  pieceSet: DEFAULT_PIECE_SET,
+  coordinates: true,
+  variationArrows: true,
+  animation: true,
+  moveEntry: 'variation',
+};
+
+interface SettingsStore extends Settings {
+  set: (patch: Partial<Settings>) => void;
+  reset: () => void;
+}
+
+export const useSettings = create<SettingsStore>()(
+  persist(
+    (set) => ({
+      ...DEFAULT_SETTINGS,
+      set: (patch) => set(patch),
+      reset: () => set(DEFAULT_SETTINGS),
+    }),
+    { name: 'holyoke.settings', version: 1 },
+  ),
+);

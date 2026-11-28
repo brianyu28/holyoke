@@ -4,3 +4,5 @@ dist/
 *.tsbuildinfo
 .DS_Store
 src-tauri/target/
+test-results/
+playwright-report/

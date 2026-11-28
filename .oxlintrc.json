@@ -22,6 +22,13 @@
       {
         "allow": ["**/*.css", "**/*.scss"]
       }
+    ],
+    "unicorn/consistent-function-scoping": "off",
+    "no-underscore-dangle": [
+      "warn",
+      {
+        "allow": ["__holyoke"]
+      }
     ]
   },
   "ignorePatterns": ["**/dist/**", "local/**", "**/*.d.ts"]

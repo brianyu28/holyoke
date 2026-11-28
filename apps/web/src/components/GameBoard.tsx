@@ -1,0 +1,54 @@
+import { useMemo } from 'react';
+import { makeSquare } from 'chessops/util';
+import { Board, boardTheme, type MoveIntent } from '@holyoke/board';
+import { boardView } from '../state/boardView';
+import { gameStore, useGame } from '../state/game';
+import { useSettings } from '../state/settings';
+
+const PROMOTION_LETTER = { queen: 'q', rook: 'r', bishop: 'b', knight: 'n', king: 'k', pawn: '' };
+
+/** The board, wired to the current game and settings. */
+export function GameBoard({ className }: { className?: string }) {
+  const doc = useGame((s) => s.doc);
+  const currentId = useGame((s) => s.currentId);
+  const nextChild = useGame((s) => s.lastChild[s.currentId]);
+  const orientation = useGame((s) => s.orientation);
+  const settings = useSettings();
+
+  const view = useMemo(
+    () =>
+      boardView(doc, currentId, {
+        variationArrows: settings.variationArrows,
+        nextChild:
+          nextChild && doc.nodes[currentId]!.children.includes(nextChild) ? nextChild : undefined,
+      }),
+    [doc, currentId, nextChild, settings.variationArrows],
+  );
+
+  const onMove = ({ from, to, promotion }: MoveIntent) => {
+    const uci = makeSquare(from) + makeSquare(to) + (promotion ? PROMOTION_LETTER[promotion] : '');
+    gameStore.getState().playMove(uci, useSettings.getState().moveEntry);
+  };
+
+  return (
+    <Board
+      className={className}
+      fen={view.fen}
+      orientation={orientation}
+      turnColor={view.turnColor}
+      dests={view.dests}
+      lastMove={view.lastMove}
+      check={view.check}
+      shapes={view.shapes}
+      autoShapes={view.autoShapes}
+      theme={boardTheme(settings.boardTheme)}
+      pieceSet={settings.pieceSet}
+      coordinates={settings.coordinates}
+      animationMs={settings.animation ? 150 : 0}
+      onMove={onMove}
+      onSwipe={(dir) =>
+        dir === 'left' ? gameStore.getState().forward() : gameStore.getState().back()
+      }
+    />
+  );
+}

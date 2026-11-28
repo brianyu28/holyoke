@@ -1,0 +1,47 @@
+.board {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  touch-action: none; // the board handles its own gestures
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+
+.piece {
+  // CSS px inside an SVG transform are user units, so animations translate by squares
+  transform-box: view-box;
+}
+
+.dragging {
+  filter: drop-shadow(0 0.04px 0.06px rgba(0, 0, 0, 0.35));
+  cursor: grabbing;
+}
+
+.coords {
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 0.19px;
+  font-weight: 600;
+}
+
+.promotion {
+  cursor: default;
+}
+
+.promotionChoice {
+  cursor: pointer;
+
+  circle {
+    fill: #b0b0b0;
+    transition: fill 120ms;
+  }
+
+  &:hover circle {
+    fill: #f0a030;
+  }
+}

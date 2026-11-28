@@ -34,4 +34,6 @@ export default defineConfig({
   plugins: [react(), crossOriginIsolation()],
   css: { modules: { localsConvention: 'camelCaseOnly' } },
   server: { port: 5173 },
+  // ~190KB gzipped, mostly React DOM and Mantine. Revisit code-splitting with the PWA work.
+  build: { chunkSizeWarningLimit: 800 },
 });

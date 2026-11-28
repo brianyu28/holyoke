@@ -7,11 +7,20 @@ export interface HistoryEntry {
   label: string;
   patches: Patch[];
   inverse: Patch[];
+  /** Caller data restored with the entry, e.g. the cursor before and after the edit. */
+  meta?: Readonly<Record<string, unknown>>;
 }
 
 export interface History {
   past: HistoryEntry[];
   future: HistoryEntry[];
+}
+
+export interface HistoryStep {
+  doc: GameDoc;
+  history: History;
+  /** The entry that was undone or redone. */
+  entry: HistoryEntry;
 }
 
 export const emptyHistory = (): History => ({ past: [], future: [] });
@@ -46,19 +55,21 @@ export function record(history: History, entry: HistoryEntry | null): History {
   return { past: [...history.past, entry].slice(-LIMIT), future: [] };
 }
 
-export function undo(doc: GameDoc, history: History): { doc: GameDoc; history: History } | null {
+export function undo(doc: GameDoc, history: History): HistoryStep | null {
   const entry = history.past.at(-1);
   if (!entry) return null;
   return {
+    entry,
     doc: applyPatches(doc, entry.inverse),
     history: { past: history.past.slice(0, -1), future: [entry, ...history.future] },
   };
 }
 
-export function redo(doc: GameDoc, history: History): { doc: GameDoc; history: History } | null {
+export function redo(doc: GameDoc, history: History): HistoryStep | null {
   const entry = history.future[0];
   if (!entry) return null;
   return {
+    entry,
     doc: applyPatches(doc, entry.patches),
     history: { past: [...history.past, entry], future: history.future.slice(1) },
   };

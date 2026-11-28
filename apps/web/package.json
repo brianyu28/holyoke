@@ -18,9 +18,12 @@
     "vite": "^8.4.0"
   },
   "dependencies": {
+    "@holyoke/board": "workspace:*",
     "@holyoke/core": "workspace:*",
     "@mantine/core": "^9.8.2",
     "@mantine/hooks": "^9.8.2",
+    "@tabler/icons-react": "^3.53.0",
+    "chessops": "^0.15.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"
