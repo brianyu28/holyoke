@@ -70,6 +70,24 @@ export interface GameActions {
 
 export type GameStore = GameState & GameActions;
 
+/** The move → goes to from `id`: the one last visited, else the main continuation. */
+export function nextChild(
+  doc: GameDoc,
+  lastChild: GameState['lastChild'],
+  id: NodeId,
+): NodeId | undefined {
+  const node = doc.nodes[id]!;
+  const remembered = lastChild[id];
+  return remembered && node.children.includes(remembered) ? remembered : node.children[0];
+}
+
+/** The moves after `id` that → would step through, to the end of the line. */
+export function forwardLine(doc: GameDoc, lastChild: GameState['lastChild'], id: NodeId): NodeId[] {
+  const out: NodeId[] = [];
+  for (let n = nextChild(doc, lastChild, id); n; n = nextChild(doc, lastChild, n)) out.push(n);
+  return out;
+}
+
 /** Record `id`'s path in `lastChild` so → follows it again later. */
 function remember(doc: GameDoc, lastChild: GameState['lastChild'], id: NodeId) {
   const next = { ...lastChild };
@@ -134,25 +152,14 @@ export function createGameStore(initialDoc: GameDoc = parseGame('*').doc) {
       },
       forward: () => {
         const { doc, currentId, lastChild } = get();
-        const node = doc.nodes[currentId]!;
-        const remembered = lastChild[currentId];
-        const next =
-          remembered && node.children.includes(remembered) ? remembered : node.children[0];
+        const next = nextChild(doc, lastChild, currentId);
         if (next) goTo(next);
       },
       toStart: () => goTo(get().doc.rootId),
       toEnd: () => {
-        // follow remembered choices, then main continuations
-        let id = get().currentId;
-        for (;;) {
-          const { doc, lastChild } = get();
-          const node = doc.nodes[id]!;
-          const r = lastChild[id];
-          const next = r && node.children.includes(r) ? r : node.children[0];
-          if (!next) break;
-          id = next;
-        }
-        goTo(id);
+        const { doc, lastChild, currentId } = get();
+        const line = forwardLine(doc, lastChild, currentId);
+        if (line.length) goTo(line.at(-1)!);
       },
       previousBranch: () => goTo(previousBranchPoint(get().doc, get().currentId)),
       nextBranch: () => goTo(nextBranchPoint(get().doc, get().currentId)),

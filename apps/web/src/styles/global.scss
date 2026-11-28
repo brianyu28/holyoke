@@ -8,3 +8,20 @@ body {
   margin: 0;
   overscroll-behavior: none;
 }
+
+// Density (Settings): sizes shared by the move list, line, next moves and games list.
+:root {
+  --hk-font-size: var(--mantine-font-size-md);
+  --hk-line-height: 1.6;
+  --hk-move-padding: 3px;
+  --hk-row-padding: 5px;
+  --hk-gap: 4px;
+}
+
+:root[data-density='compact'] {
+  --hk-font-size: var(--mantine-font-size-sm);
+  --hk-line-height: 1.4;
+  --hk-move-padding: 1px;
+  --hk-row-padding: 2px;
+  --hk-gap: 2px;
+}

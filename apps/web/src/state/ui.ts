@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import type { Brush } from '@holyoke/board';
 import type { NodeId } from '@holyoke/core';
+import { cleanLayout } from './layout';
+import { useSettings } from './settings';
 
 interface UiState {
   /** Variations shown collapsed, by their first move. */
@@ -13,8 +15,11 @@ interface UiState {
   /** Brush for drawing arrows/circles without modifier keys (and on touch). */
   brush: Extract<Brush, 'green' | 'red' | 'blue' | 'yellow'>;
   setBrush: (brush: UiState['brush']) => void;
-  panelTab: 'moves' | 'game' | 'games';
-  setPanelTab: (tab: UiState['panelTab']) => void;
+  /** Index of the side panel's open tab (see settings.panelLayout). */
+  panelTab: number;
+  setPanelTab: (tab: number) => void;
+  treeZoom: number;
+  setTreeZoom: (zoom: number) => void;
   dialog: 'paste' | 'library' | null;
   setDialog: (dialog: UiState['dialog']) => void;
 }
@@ -32,8 +37,10 @@ export const useUi = create<UiState>()((set) => ({
   closeMenu: () => set({ menu: null }),
   brush: 'green',
   setBrush: (brush) => set({ brush }),
-  panelTab: 'moves',
+  panelTab: 0,
   setPanelTab: (panelTab) => set({ panelTab }),
+  treeZoom: 1,
+  setTreeZoom: (z) => set({ treeZoom: Math.min(2, Math.max(0.4, z)) }),
   dialog: null,
   setDialog: (dialog) => set({ dialog }),
 }));
@@ -41,6 +48,13 @@ export const useUi = create<UiState>()((set) => ({
 /** Focus the comment editor (it registers itself under this id). */
 export const COMMENT_EDITOR_ID = 'holyoke-comment-editor';
 export function focusCommentEditor() {
-  useUi.getState().setPanelTab('moves');
+  // switch to a tab with the comment editor, unless this one has it
+  const tabs = cleanLayout(useSettings.getState().panelLayout);
+  const { panelTab, setPanelTab } = useUi.getState();
+  if (!tabs[panelTab]?.includes('annotate')) {
+    const i = tabs.findIndex((t) => t.includes('annotate'));
+    if (i < 0) return;
+    setPanelTab(i);
+  }
   requestAnimationFrame(() => document.getElementById(COMMENT_EDITOR_ID)?.focus());
 }

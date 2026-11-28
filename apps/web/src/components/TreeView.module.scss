@@ -1,0 +1,130 @@
+.root {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+}
+
+.scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  cursor: grab;
+  -webkit-touch-callout: none;
+  user-select: none;
+
+  &[data-panning] {
+    cursor: grabbing;
+  }
+
+  svg {
+    display: block;
+  }
+}
+
+.tools {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  padding: 2px;
+  border-radius: var(--mantine-radius-sm);
+  background: color-mix(in srgb, var(--mantine-color-body) 85%, transparent);
+}
+
+.edge {
+  fill: none;
+  stroke: var(--mantine-color-default-border);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+
+  &[data-on-line] {
+    stroke: var(--mantine-color-dimmed);
+    stroke-width: 2;
+  }
+}
+
+.node {
+  cursor: pointer;
+  opacity: 0.5;
+
+  &[data-on-line],
+  &[data-current] {
+    opacity: 1;
+  }
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.start {
+  fill: var(--mantine-color-dimmed);
+}
+
+// black's moves dark, white's light
+.pill {
+  fill: #3d3d3d;
+  stroke: #3d3d3d;
+  stroke-width: 1;
+
+  [data-white] > & {
+    fill: #fff;
+    stroke: #bbb;
+  }
+
+  :global([data-mantine-color-scheme='dark']) & {
+    fill: #2a2a2a;
+    stroke: #777;
+  }
+
+  :global([data-mantine-color-scheme='dark']) [data-white] > & {
+    fill: #e8e8e8;
+    stroke: #e8e8e8;
+  }
+
+  // move-quality NAGs color the outline (lichess palette, as in the move list)
+  [data-nag] > & {
+    stroke-width: 2;
+  }
+  [data-nag='1'] > & {
+    stroke: #22ac38;
+  }
+  [data-nag='2'] > & {
+    stroke: #e69f00;
+  }
+  [data-nag='3'] > & {
+    stroke: #168226;
+  }
+  [data-nag='4'] > & {
+    stroke: #df5353;
+  }
+  [data-nag='5'] > & {
+    stroke: #ea45d8;
+  }
+  [data-nag='6'] > & {
+    stroke: #56b4e9;
+  }
+}
+
+// the current move gets a ring around it
+.ring {
+  fill: none;
+  stroke: var(--mantine-color-text);
+  stroke-width: 2;
+}
+
+.label {
+  text-anchor: middle;
+  font-weight: 500;
+  fill: #f2f2f2;
+  pointer-events: none;
+
+  [data-white] > & {
+    fill: #222;
+  }
+}
+
+.commentDot {
+  fill: var(--mantine-color-orange-6);
+  stroke: var(--mantine-color-body);
+  stroke-width: 1;
+}

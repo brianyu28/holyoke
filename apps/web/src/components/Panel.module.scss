@@ -5,18 +5,42 @@
   min-height: 0;
 }
 
-.movesPanel {
+.stack {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
+
+  > section + section {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
 }
 
-.scroll {
+.fill,
+.self {
   flex: 1;
   min-height: 0;
+}
+
+.fill {
   overflow-y: auto;
   padding-top: var(--mantine-spacing-xs);
+}
+
+.self {
+  // games list and tree scroll inside themselves
+  min-height: 120px;
+}
+
+.fit {
+  flex: none;
+  max-height: 40%;
+  overflow-y: auto;
+
+  &[data-view='annotate'] {
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 .count {

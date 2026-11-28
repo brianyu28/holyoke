@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionIcon, Group, Select, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
+import { Group, Select, TextInput, UnstyledButton } from '@mantine/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   IconArrowDown,
@@ -11,6 +11,8 @@ import {
 } from '@tabler/icons-react';
 import { gameTitle, type GameEntry } from '@holyoke/core';
 import { useFile } from '../state/file';
+import { useSettings } from '../state/settings';
+import { ToolButton } from './ToolButton';
 import styles from './GamesList.module.scss';
 
 type SortKey = 'file' | 'date' | 'white' | 'black' | 'event';
@@ -41,7 +43,7 @@ const SEARCHED = [
   'Opening',
   'Annotator',
 ];
-const ROW_HEIGHT = 46;
+const ROW_HEIGHT = { comfortable: 46, compact: 36 };
 
 const shown = (v: string | undefined) => (v && v !== '?' && !v.startsWith('????') ? v : '');
 
@@ -52,6 +54,7 @@ export function GamesList() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortKey>('file');
   const deferredQuery = useDeferredValue(query);
+  const rowHeight = ROW_HEIGHT[useSettings((s) => s.density)];
 
   const rows = useMemo(() => {
     let order = games.map((_, i) => i);
@@ -86,9 +89,11 @@ export function GamesList() {
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight,
     overscan: 8,
   });
+
+  useEffect(() => virtualizer.measure(), [rowHeight, virtualizer]);
 
   // keep the current game in view (e.g. after adding or moving one)
   const activeRow = rows.indexOf(active);
@@ -111,29 +116,29 @@ export function GamesList() {
         onChange={(e) => setQuery(e.currentTarget.value)}
       />
       <Group gap={2} className={styles.actions} wrap="nowrap">
-        <Tool label="New game" onClick={() => file().addGame()}>
+        <ToolButton label="New game" onClick={() => file().addGame()}>
           <IconPlus size={16} />
-        </Tool>
-        <Tool label="Duplicate game" onClick={() => file().duplicateGame(active)}>
+        </ToolButton>
+        <ToolButton label="Duplicate game" onClick={() => file().duplicateGame(active)}>
           <IconCopy size={16} />
-        </Tool>
-        <Tool
+        </ToolButton>
+        <ToolButton
           label="Move game up"
           disabled={filtered || active === 0}
           onClick={() => file().moveGame(active, -1)}
         >
           <IconArrowUp size={16} />
-        </Tool>
-        <Tool
+        </ToolButton>
+        <ToolButton
           label="Move game down"
           disabled={filtered || active === games.length - 1}
           onClick={() => file().moveGame(active, 1)}
         >
           <IconArrowDown size={16} />
-        </Tool>
-        <Tool label="Delete game" onClick={() => deleteGame(active)}>
+        </ToolButton>
+        <ToolButton label="Delete game" onClick={() => deleteGame(active)}>
           <IconTrash size={16} />
-        </Tool>
+        </ToolButton>
         <Select
           size="xs"
           className={styles.sort}
@@ -160,6 +165,7 @@ export function GamesList() {
                 index={index}
                 current={index === active}
                 top={v.start}
+                height={rowHeight}
               />
             );
           })}
@@ -185,11 +191,13 @@ function GameRow({
   index,
   current,
   top,
+  height,
 }: {
   entry: GameEntry;
   index: number;
   current: boolean;
   top: number;
+  height: number;
 }) {
   const h = entry.headers;
   const result = shown(h.Result) && h.Result !== '*' ? h.Result : '';
@@ -200,7 +208,7 @@ function GameRow({
       aria-selected={current}
       className={styles.row}
       data-active={current || undefined}
-      style={{ transform: `translateY(${top}px)`, height: ROW_HEIGHT }}
+      style={{ transform: `translateY(${top}px)`, height }}
       onClick={() => useFile.getState().selectGame(index)}
     >
       <span className={styles.number}>{index + 1}</span>
@@ -213,31 +221,5 @@ function GameRow({
       </span>
       {result && <span className={styles.result}>{result.replace('1/2-1/2', '½–½')}</span>}
     </UnstyledButton>
-  );
-}
-
-function Tool({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip label={label} openDelay={400}>
-      <ActionIcon
-        variant="subtle"
-        color="gray"
-        aria-label={label}
-        disabled={disabled}
-        onClick={onClick}
-      >
-        {children}
-      </ActionIcon>
-    </Tooltip>
   );
 }

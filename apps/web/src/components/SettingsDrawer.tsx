@@ -13,6 +13,7 @@ import {
 } from '@mantine/core';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '@holyoke/board';
 import { useSettings, type MoveEntryMode } from '../state/settings';
+import { PanelSettings } from './PanelSettings';
 import styles from './SettingsDrawer.module.scss';
 
 export function SettingsDrawer({ opened, onClose }: { opened: boolean; onClose: () => void }) {
@@ -93,6 +94,8 @@ export function SettingsDrawer({ opened, onClose }: { opened: boolean; onClose: 
             ]}
           />
         </div>
+
+        <PanelSettings />
 
         <Button variant="subtle" color="gray" onClick={s.reset}>
           Reset to defaults

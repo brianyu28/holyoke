@@ -28,7 +28,7 @@
     "no-underscore-dangle": [
       "warn",
       {
-        "allow": ["__holyoke"]
+        "allow": ["__holyoke", "__written"]
       }
     ]
   },

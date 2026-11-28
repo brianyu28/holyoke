@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ActionIcon, Group, LoadingOverlay, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconArrowBackUp, IconArrowForwardUp, IconSettings } from '@tabler/icons-react';
@@ -12,6 +13,7 @@ import { SettingsDrawer } from './components/SettingsDrawer';
 import { useFileDrop } from './hooks/useFileDrop';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useFile } from './state/file';
+import { useSettings } from './state/settings';
 import { gameStore, useGame } from './state/game';
 import { mod } from './platform';
 import styles from './App.module.scss';
@@ -20,6 +22,10 @@ export function App() {
   useKeyboardShortcuts();
   const dragging = useFileDrop();
   const busy = useFile((s) => s.busy);
+  const density = useSettings((s) => s.density);
+  useEffect(() => {
+    document.documentElement.dataset.density = density;
+  }, [density]);
   const [settingsOpen, settings] = useDisclosure(false);
   const canUndo = useGame((s) => s.history.past.length > 0);
   const canRedo = useGame((s) => s.history.future.length > 0);

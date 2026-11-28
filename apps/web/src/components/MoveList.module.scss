@@ -1,6 +1,6 @@
 .root {
-  font-size: var(--mantine-font-size-md);
-  line-height: 1.6;
+  font-size: var(--hk-font-size);
+  line-height: var(--hk-line-height);
   -webkit-touch-callout: none;
 }
 
@@ -20,7 +20,7 @@
 }
 
 .index {
-  padding: 3px 0.6em 3px 0;
+  padding: var(--hk-move-padding) 0.6em var(--hk-move-padding) 0;
   color: var(--mantine-color-dimmed);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -28,7 +28,7 @@
 }
 
 .filler {
-  padding: 3px 8px;
+  padding: var(--hk-move-padding) 8px;
   color: var(--mantine-color-dimmed);
 }
 
@@ -70,7 +70,7 @@
 }
 
 .move {
-  padding: 3px 8px;
+  padding: var(--hk-move-padding) 8px;
 }
 
 .inlineMove {

@@ -32,7 +32,7 @@ declare global {
  */
 async function fakePickers(page: Page, name: string, text: string) {
   await page.addInitScript(
-    ({ name, text }) => {
+    (file) => {
       window.__written = [];
       const handle = (fileName: string, content: string) => ({
         kind: 'file',
@@ -47,7 +47,7 @@ async function fakePickers(page: Page, name: string, text: string) {
         isSameEntry: async (other: { name: string }) => other.name === fileName,
       });
       Object.assign(window, {
-        showOpenFilePicker: async () => [handle(name, text)],
+        showOpenFilePicker: async () => [handle(file.name, file.text)],
         showSaveFilePicker: async (o: { suggestedName: string }) =>
           handle(o.suggestedName.replace('.pgn', ' copy.pgn'), ''),
       });
