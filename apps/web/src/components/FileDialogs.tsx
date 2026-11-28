@@ -1,0 +1,141 @@
+import { useEffect, useState } from 'react';
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Modal,
+  Text,
+  Textarea,
+  Tooltip,
+  UnstyledButton,
+} from '@mantine/core';
+import { IconTrash } from '@tabler/icons-react';
+import { openPasted, openRecent } from '../files/actions';
+import { library, type LibraryMeta } from '../files/library';
+import { useFile } from '../state/file';
+import { useUi } from '../state/ui';
+import styles from './FileDialogs.module.scss';
+
+export function FileDialogs() {
+  const dialog = useUi((s) => s.dialog);
+  const close = () => useUi.getState().setDialog(null);
+  return (
+    <>
+      <Modal opened={dialog === 'paste'} onClose={close} title="Paste PGN or FEN" size="lg">
+        <PasteForm onDone={close} />
+      </Modal>
+      <Modal opened={dialog === 'library'} onClose={close} title="Recent files" size="lg">
+        <RecentFiles onDone={close} />
+      </Modal>
+    </>
+  );
+}
+
+function PasteForm({ onDone }: { onDone: () => void }) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    if (await openPasted(text)) onDone();
+    else setError('That doesn’t look like PGN or a FEN.');
+  };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <Textarea
+        data-autofocus
+        aria-label="PGN or FEN"
+        placeholder={'[Event "…"]\n\n1. e4 e5 2. Nf3 …'}
+        autosize
+        minRows={8}
+        maxRows={16}
+        value={text}
+        error={error}
+        onChange={(e) => {
+          setText(e.currentTarget.value);
+          setError(null);
+        }}
+        classNames={{ input: styles.mono }}
+      />
+      <Text size="xs" c="dimmed" mt="xs">
+        Opens as a new file. You can also paste anywhere in the app with {'⌘V / Ctrl+V'}.
+      </Text>
+      <Group justify="flex-end" mt="md">
+        <Button variant="default" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={!text.trim()}>
+          Open
+        </Button>
+      </Group>
+    </form>
+  );
+}
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+function RecentFiles({ onDone }: { onDone: () => void }) {
+  const [files, setFiles] = useState<LibraryMeta[] | null>(null);
+  const currentId = useFile((s) => s.id);
+  useEffect(() => {
+    void library.list().then(setFiles);
+  }, []);
+  if (!files) return null;
+  if (files.length === 0) return <Text c="dimmed">No recent files.</Text>;
+
+  const remove = async (m: LibraryMeta) => {
+    if (
+      m.modified &&
+      !confirm(`“${m.name}” has changes that were never saved to disk. Remove it anyway?`)
+    ) {
+      return;
+    }
+    await library.remove(m.id);
+    setFiles(files.filter((f) => f.id !== m.id));
+  };
+
+  return (
+    <>
+      <ul className={styles.list} aria-label="Recent files">
+        {files.map((m) => (
+          <li key={m.id} className={styles.item} data-current={m.id === currentId || undefined}>
+            <UnstyledButton
+              className={styles.open}
+              onClick={() => {
+                onDone();
+                void openRecent(m.id);
+              }}
+            >
+              <span className={styles.name}>
+                {m.name}
+                {m.modified && <span className={styles.dot} aria-label="Unsaved changes" />}
+              </span>
+              <span className={styles.meta}>
+                {m.gameCount} {m.gameCount === 1 ? 'game' : 'games'} ·{' '}
+                {dateFormat.format(m.updatedAt)}
+                {m.modified && ' · not saved to disk'}
+              </span>
+            </UnstyledButton>
+            <Tooltip label="Remove from recent files" openDelay={400}>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                aria-label={`Remove ${m.name}`}
+                disabled={m.id === currentId}
+                onClick={() => void remove(m)}
+              >
+                <IconTrash size={16} />
+              </ActionIcon>
+            </Tooltip>
+          </li>
+        ))}
+      </ul>
+      <Text size="xs" c="dimmed" mt="sm">
+        Files are kept in this browser, with any unsaved changes, until you remove them.
+      </Text>
+    </>
+  );
+}

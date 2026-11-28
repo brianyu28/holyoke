@@ -13,8 +13,10 @@ interface UiState {
   /** Brush for drawing arrows/circles without modifier keys (and on touch). */
   brush: Extract<Brush, 'green' | 'red' | 'blue' | 'yellow'>;
   setBrush: (brush: UiState['brush']) => void;
-  panelTab: 'moves' | 'game';
+  panelTab: 'moves' | 'game' | 'games';
   setPanelTab: (tab: UiState['panelTab']) => void;
+  dialog: 'paste' | 'library' | null;
+  setDialog: (dialog: UiState['dialog']) => void;
 }
 
 export const useUi = create<UiState>()((set) => ({
@@ -32,6 +34,8 @@ export const useUi = create<UiState>()((set) => ({
   setBrush: (brush) => set({ brush }),
   panelTab: 'moves',
   setPanelTab: (panelTab) => set({ panelTab }),
+  dialog: null,
+  setDialog: (dialog) => set({ dialog }),
 }));
 
 /** Focus the comment editor (it registers itself under this id). */

@@ -33,8 +33,14 @@ export interface GameState {
   orientation: Color;
 }
 
+/** What's kept per game when switching to another game in the file, to restore later. */
+export type GameSession = Pick<GameState, 'history' | 'currentId' | 'lastChild'>;
+
 export interface GameActions {
-  load: (doc: GameDoc) => void;
+  /** Show a game, optionally restoring its undo history and cursor. */
+  load: (doc: GameDoc, session?: GameSession) => void;
+  /** The current game's session, for `load` later. */
+  session: () => GameSession;
   goTo: (id: NodeId) => void;
   back: () => void;
   forward: () => void;
@@ -108,14 +114,18 @@ export function createGameStore(initialDoc: GameDoc = parseGame('*').doc) {
       pendingMove: null,
       orientation: 'white',
 
-      load: (doc) =>
+      load: (doc, session) =>
         set({
           doc,
-          history: emptyHistory(),
-          currentId: doc.rootId,
-          lastChild: {},
+          history: session?.history ?? emptyHistory(),
+          currentId: session && doc.nodes[session.currentId] ? session.currentId : doc.rootId,
+          lastChild: session?.lastChild ?? {},
           pendingMove: null,
         }),
+      session: () => {
+        const { history, currentId, lastChild } = get();
+        return { history, currentId, lastChild };
+      },
 
       goTo,
       back: () => {
@@ -229,7 +239,7 @@ function survivor(before: GameDoc, after: GameDoc, id: NodeId): NodeId {
   return after.rootId;
 }
 
-/** The app's single game store (one open game for now; files and tabs come in Phase 4). */
+/** The app's game store: the game being shown (see `file.ts` for the file it belongs to). */
 export const gameStore = createGameStore();
 
 export function useGame<T>(selector: (s: GameStore) => T): T {

@@ -1,30 +1,34 @@
-import { ActionIcon, Group, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Group, LoadingOverlay, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconArrowBackUp, IconArrowForwardUp, IconSettings } from '@tabler/icons-react';
+import { FileDialogs } from './components/FileDialogs';
+import { FileMenu } from './components/FileMenu';
 import { GameBoard } from './components/GameBoard';
 import { MoveEntryModal } from './components/MoveEntryModal';
 import { MoveMenu } from './components/MoveMenu';
 import { NavBar } from './components/NavBar';
 import { Panel } from './components/Panel';
 import { SettingsDrawer } from './components/SettingsDrawer';
+import { useFileDrop } from './hooks/useFileDrop';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { useFile } from './state/file';
 import { gameStore, useGame } from './state/game';
+import { mod } from './platform';
 import styles from './App.module.scss';
 
 export function App() {
   useKeyboardShortcuts();
+  const dragging = useFileDrop();
+  const busy = useFile((s) => s.busy);
   const [settingsOpen, settings] = useDisclosure(false);
   const canUndo = useGame((s) => s.history.past.length > 0);
   const canRedo = useGame((s) => s.history.future.length > 0);
-  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 
   return (
     <div className={styles.app}>
       <header className={styles.header}>
-        <Title order={1} className={styles.wordmark}>
-          Holyoke
-        </Title>
-        <Group gap={4}>
+        <FileMenu />
+        <Group gap={4} wrap="nowrap">
           <Tooltip label={`Undo (${mod}Z)`} openDelay={500}>
             <ActionIcon
               variant="subtle"
@@ -65,6 +69,9 @@ export function App() {
           <Panel />
         </section>
       </main>
+      <LoadingOverlay visible={!!busy} loaderProps={{ children: busy }} />
+      {dragging && <div className={styles.dropHint}>Drop PGN files to open them</div>}
+      <FileDialogs />
       <MoveEntryModal />
       <MoveMenu />
       <SettingsDrawer opened={settingsOpen} onClose={settings.close} />

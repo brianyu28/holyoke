@@ -124,3 +124,13 @@ export function serializeGame(entry: GameEntry): string {
 export function serializePgnFile(file: PgnFile): string {
   return file.games.map(serializeGame).join('\n\n') + '\n';
 }
+
+const known = (v: string | undefined) => (v && v.trim() !== '' && v !== '?' ? v.trim() : '');
+
+/** A short title for a game: "White – Black", else the event, else "Game n". */
+export function gameTitle(headers: Record<string, string>, index: number): string {
+  const white = known(headers.White);
+  const black = known(headers.Black);
+  if (white || black) return `${white || '?'} – ${black || '?'}`;
+  return known(headers.Event) || `Game ${index + 1}`;
+}

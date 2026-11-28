@@ -18,3 +18,15 @@
   overflow-y: auto;
   padding-top: var(--mantine-spacing-xs);
 }
+
+.count {
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dimmed);
+}
+
+.alert {
+  flex: none;
+  margin-top: var(--mantine-spacing-xs);
+  padding: 6px 10px;
+}

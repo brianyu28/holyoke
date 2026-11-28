@@ -3,18 +3,28 @@ import { MOVE_NAGS } from '@holyoke/core';
 import { actions } from '../state/actions';
 import { gameStore } from '../state/game';
 import { focusCommentEditor } from '../state/ui';
+import { openDialog, save, saveAs } from '../files/actions';
 
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement &&
   (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
 
 /**
- * Global shortcuts: navigation, undo/redo, NAGs (1–6), delete, comment (C), flip (F).
- * Ignored while typing in a field or when a dialog or menu is open.
+ * Global shortcuts: open/save, navigation, undo/redo, NAGs (1–6), delete, comment (C),
+ * flip (F). Apart from open/save, ignored while typing in a field or when a dialog or menu
+ * is open.
  */
 export function useKeyboardShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && (key === 's' || key === 'o')) {
+        e.preventDefault();
+        if (key === 'o') void openDialog();
+        else if (e.shiftKey) void saveAs();
+        else void save();
+        return;
+      }
       if (isTyping(e.target) || e.altKey) return;
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
       const g = gameStore.getState();

@@ -110,7 +110,7 @@ test.describe('desktop', () => {
 
   test('edits headers', async ({ page }) => {
     await openWith(page, GAME);
-    await page.getByRole('tab', { name: 'Game' }).click();
+    await page.getByRole('tab', { name: 'Game', exact: true }).click();
     await page.getByLabel('White').fill('Carlsen, Magnus');
     await page.getByLabel('White').press('Enter');
     await page.getByLabel('Result').first().click();

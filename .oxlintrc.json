@@ -20,10 +20,11 @@
     "import/no-unassigned-import": [
       "warn",
       {
-        "allow": ["**/*.css", "**/*.scss"]
+        "allow": ["**/*.css", "**/*.scss", "fake-indexeddb/auto"]
       }
     ],
     "unicorn/consistent-function-scoping": "off",
+    "unicorn/require-post-message-target-origin": "off",
     "no-underscore-dangle": [
       "warn",
       {

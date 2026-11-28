@@ -13,16 +13,25 @@ $nav-height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
   height: $header-height;
   flex: none;
   padding: 0 var(--mantine-spacing-md);
   border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
-.wordmark {
+.dropHint {
+  position: fixed;
+  inset: 12px;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--mantine-color-dimmed);
+  border-radius: var(--mantine-radius-lg);
+  background: color-mix(in srgb, var(--mantine-color-body) 85%, transparent);
   font-size: var(--mantine-font-size-lg);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  pointer-events: none;
 }
 
 .main {
