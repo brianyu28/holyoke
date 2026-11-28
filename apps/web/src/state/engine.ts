@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { UciEngine, workerTransport, type Analysis } from '@holyoke/engine';
 import { positionFromFen } from '@holyoke/core';
 import { gameStore } from './game';
+import { evalOfLine, useEvals } from './evals';
 import { useSettings } from './settings';
 
 /** Where the search stops unless "infinite" is on: deep enough to trust, kind to batteries. */
@@ -125,7 +126,7 @@ function schedule(delay = DEBOUNCE_MS) {
 
 function analyzeCurrent() {
   const s = useEngine.getState();
-  if (!s.enabled) return;
+  if (!s.enabled || batches > 0) return; // (a game review has the engine)
   if (document.visibilityState === 'hidden') {
     engine?.stop();
     useEngine.setState({ status: 'paused' });
@@ -147,9 +148,25 @@ function analyzeCurrent() {
   }
 
   const key = cacheKey(fen, engineLines);
-  const cached = cache.get(key) ?? null;
   const target = engineInfinite ? undefined : depthLimit();
-  if (cached && target && cached.depth >= target) {
+  // What's known already: this view's own results, or the best line from the shared store
+  // (e.g. from a game review), whichever is deeper.
+  let cached = cache.get(key) ?? null;
+  const shared = useEvals.getState().evals.get(fen);
+  if (shared && shared.depth > (cached?.depth ?? 0) && (engineLines === 1 || !cached)) {
+    cached = {
+      fen,
+      depth: shared.depth,
+      nodes: 0,
+      nps: 0,
+      lines: [{ multipv: 1, depth: shared.depth, score: shared.score, pv: shared.pv ?? [] }],
+      done: false,
+    };
+  }
+  // Deep enough, with as many lines as asked for (or as there are moves)? Then no search.
+  const moves = [...pos.allDests().values()].reduce((n, d) => n + d.size(), 0);
+  const enough = cached && cached.lines.length >= Math.min(engineLines, moves);
+  if (cached && enough && target && cached.depth >= target) {
     engine?.stop();
     useEngine.setState({ status: 'done', analysis: cached, message: null });
     return;
@@ -169,12 +186,70 @@ function analyzeCurrent() {
       // Not worth showing until it's at least as deep as what we had.
       if (cached && a.depth < cached.depth && !a.done) return;
       remember(key, a);
+      if (a.lines[0]) useEvals.getState().add(fen, evalOfLine(a.lines[0]));
       const now = performance.now();
       if (!a.done && now - shownAt < THROTTLE_MS) return;
       shownAt = now;
       useEngine.setState({ analysis: a, status: a.done ? 'done' : 'thinking' });
     },
   });
+}
+
+// ---- one-off searches (game review) ----
+
+let batches = 0;
+
+/** Lend the engine to a batch of searches: live analysis pauses until `endBatch`. */
+export function beginBatch() {
+  batches++;
+  clearTimeout(timer);
+  engine?.stop();
+}
+
+export function endBatch() {
+  batches = Math.max(0, batches - 1);
+  if (batches === 0 && useEngine.getState().enabled) schedule(0);
+}
+
+/**
+ * Evaluate one position to a fixed depth (call between beginBatch and endBatch). Resolves to
+ * null if aborted or the engine can't start. Results also go to the live engine's cache.
+ */
+export async function searchOnce(
+  fen: string,
+  depth: number,
+  signal?: AbortSignal,
+): Promise<Analysis | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    engine ??= createEngine();
+    const e = engine;
+    try {
+      await e.ready;
+    } catch {
+      if (engine === e) engine = null; // createEngine may fall back to one thread; try again
+      continue;
+    }
+    if (signal?.aborted) return null;
+    return new Promise((resolve) => {
+      const onAbort = () => {
+        e.stop();
+        resolve(null);
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+      e.analyze(fen, {
+        multiPv: 1,
+        depth,
+        onUpdate: (a) => {
+          if (!a.done) return;
+          signal?.removeEventListener('abort', onAbort);
+          remember(cacheKey(fen, 1), a);
+          if (a.lines[0]) useEvals.getState().add(fen, evalOfLine(a.lines[0]));
+          resolve(a);
+        },
+      });
+    });
+  }
+  return null;
 }
 
 /** Follow the cursor and settings; pause while the page is hidden. Returns a cleanup. */

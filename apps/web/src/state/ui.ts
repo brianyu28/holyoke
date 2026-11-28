@@ -28,7 +28,7 @@ interface UiState {
   /** Editing the panel's tabs and views in place. */
   customizing: boolean;
   setCustomizing: (on: boolean) => void;
-  dialog: 'paste' | 'library' | 'import' | 'setup' | 'merge' | null;
+  dialog: 'paste' | 'library' | 'import' | 'setup' | 'merge' | 'recent' | null;
   setDialog: (dialog: UiState['dialog']) => void;
 }
 

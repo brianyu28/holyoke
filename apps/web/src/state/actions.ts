@@ -1,6 +1,8 @@
-import { commands, type Evaluation, type GameDoc, type NodeId } from '@holyoke/core';
+import { MOVE_NAGS, commands, type Evaluation, type GameDoc, type NodeId } from '@holyoke/core';
 import type { BoardShape } from '@holyoke/board';
 import { gameStore } from './game';
+import { pvMoves } from './pv';
+import { JUDGMENT_LABEL, JUDGMENT_NAG, type EvalLookup, type LineReview } from './review';
 
 /** Whether some move on the path to `id` has a later sibling to swap with. */
 export function canDemote(doc: GameDoc, id: NodeId): boolean {
@@ -40,6 +42,48 @@ export const actions = {
   /** Store an evaluation on a position, as `[%eval]` in the PGN. */
   setEval(id: NodeId, evaluation: Evaluation | undefined) {
     gameStore.getState().apply('Save evaluation', (d) => commands.setEval(d, id, evaluation));
+  },
+  /**
+   * Write a game review into the game, as one undo step: each move's `[%eval]`; for
+   * inaccuracies, mistakes and blunders, the ?!/?/?? mark, a comment, and the engine's best
+   * line as a variation.
+   */
+  saveReview(review: LineReview, lookup: EvalLookup) {
+    const g = gameStore.getState();
+    g.apply('Save review', (d) => {
+      for (const m of review.moves) {
+        const node = d.nodes[m.id];
+        if (!node) continue;
+        const e = lookup(node);
+        if (e) {
+          commands.setEval(
+            d,
+            m.id,
+            e.score.mate !== undefined
+              ? { mate: e.score.mate, depth: e.depth }
+              : { pawns: e.score.cp / 100, depth: e.depth },
+          );
+        }
+        if (!m.judgment) continue;
+        const moveNags = MOVE_NAGS as readonly number[];
+        commands.setNags(d, m.id, [
+          ...node.nags.filter((n) => !moveNags.includes(n)),
+          JUDGMENT_NAG[m.judgment],
+        ]);
+        const parent = d.nodes[node.parentId!]!;
+        const best = m.best ? pvMoves(parent.fen, m.best, 6) : [];
+        const text = `${JUDGMENT_LABEL[m.judgment]}.${best[0] ? ` ${best[0].san} was best.` : ''}`;
+        if (!node.comments.some((c) => c.startsWith(JUDGMENT_LABEL[m.judgment!]))) {
+          commands.setComments(d, m.id, [...node.comments, text]);
+        }
+        if (best.length)
+          commands.addLine(
+            d,
+            parent.id,
+            best.map((b) => b.uci),
+          );
+      }
+    });
   },
   clearShapes(id: NodeId) {
     gameStore.getState().apply('Clear arrows', (d) => commands.setShapes(d, id, []));

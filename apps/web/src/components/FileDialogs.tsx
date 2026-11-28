@@ -14,6 +14,7 @@ import { openPasted, openRecent } from '../files/actions';
 import { ImportForm } from './ImportDialog';
 import { SetupEditor } from './SetupEditor';
 import { MergeForm } from './MergeDialog';
+import { RecentGames } from './RecentGames';
 import { useMediaQuery } from '@mantine/hooks';
 import { newGame } from '@holyoke/core';
 import { useGame } from '../state/game';
@@ -37,6 +38,9 @@ export function FileDialogs() {
       </Modal>
       <Modal opened={dialog === 'merge'} onClose={close} title="Merge games into one tree">
         <MergeForm onDone={close} />
+      </Modal>
+      <Modal opened={dialog === 'recent'} onClose={close} title="Review a recent game">
+        <RecentGames onDone={close} />
       </Modal>
       <Modal opened={dialog === 'import'} onClose={close} title="Import games">
         <ImportForm onDone={close} />

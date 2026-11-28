@@ -1,0 +1,62 @@
+.root {
+  padding: 4px 0;
+}
+
+.graph {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-xs);
+  background: #403d39;
+  cursor: pointer;
+  touch-action: pan-y;
+
+  svg {
+    display: block;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-color-text);
+    outline-offset: 1px;
+  }
+}
+
+.white {
+  fill: #e8e6e3;
+}
+
+.middle {
+  stroke: rgb(128 128 128 / 70%);
+  stroke-width: 1;
+}
+
+.cursor {
+  stroke: var(--mantine-color-orange-6);
+  stroke-width: 1.5;
+}
+
+// colors as the move marks: ?! blue, ? orange, ?? red
+.mark {
+  stroke: #403d39;
+  stroke-width: 1;
+
+  &[data-judgment='inaccuracy'] {
+    fill: #56b4e9;
+  }
+  &[data-judgment='mistake'] {
+    fill: #e69f00;
+  }
+  &[data-judgment='blunder'] {
+    fill: #df5353;
+  }
+}
+
+.readout {
+  min-height: 1.4em;
+  padding-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dimmed);
+}

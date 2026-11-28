@@ -1,6 +1,7 @@
 /** The views that can be shown in the side panel, and how they're arranged into tabs. */
 export const VIEW_IDS = [
   'engine',
+  'review',
   'moves',
   'line',
   'next',
@@ -13,6 +14,7 @@ export type ViewId = (typeof VIEW_IDS)[number];
 
 export const VIEW_LABELS: Record<ViewId, string> = {
   engine: 'Engine',
+  review: 'Review',
   moves: 'Moves',
   line: 'Line',
   next: 'Next moves',
@@ -28,6 +30,7 @@ export const VIEW_LABELS: Record<ViewId, string> = {
  */
 export const VIEW_KIND: Record<ViewId, 'fill' | 'fit' | 'self'> = {
   engine: 'fit',
+  review: 'fit',
   moves: 'fill',
   line: 'fit',
   next: 'fit',
@@ -60,13 +63,18 @@ const PRESETS = {
   standard: {
     label: 'Standard',
     description: 'Move list, with the tree in its own tab',
-    tabs: [['engine', 'moves', 'annotate'], ['engine', 'tree', 'annotate'], ['game'], ['games']],
+    tabs: [
+      ['engine', 'review', 'moves', 'annotate'],
+      ['engine', 'tree', 'annotate'],
+      ['game'],
+      ['games'],
+    ],
   },
   study: {
     label: 'Study',
     description: 'The current line and the moves from here, above the move list',
     tabs: [
-      ['engine', 'line', 'next', 'moves', 'annotate'],
+      ['engine', 'review', 'line', 'next', 'moves', 'annotate'],
       ['engine', 'tree', 'annotate'],
       ['game'],
       ['games'],
@@ -76,7 +84,7 @@ const PRESETS = {
     label: 'Tree',
     description: 'The tree first, with the next moves under it',
     tabs: [
-      ['engine', 'tree', 'next', 'annotate'],
+      ['engine', 'review', 'tree', 'next', 'annotate'],
       ['engine', 'moves', 'annotate'],
       ['game'],
       ['games'],
@@ -85,7 +93,7 @@ const PRESETS = {
   database: {
     label: 'Database',
     description: 'For files with many games: the game list first',
-    tabs: [['games'], ['engine', 'moves', 'annotate'], ['game'], ['tree']],
+    tabs: [['games'], ['engine', 'review', 'moves', 'annotate'], ['game'], ['tree']],
   },
 } satisfies Record<string, { label: string; description: string; tabs: ViewId[][] }>;
 
@@ -142,9 +150,11 @@ export function cleanLayout(input: unknown): PanelLayout {
   return out.length ? out : presetLayout('standard');
 }
 
-/** The tab's name: its first view's label (the engine doesn't count: it sits on top). */
+/** The tab's name: its first view's label (the engine and review don't count: they sit on top). */
 export const tabLabel = (tab: PanelTab) =>
-  VIEW_LABELS[(tab.views.find((v) => v.view !== 'engine') ?? tab.views[0]!).view];
+  VIEW_LABELS[
+    (tab.views.find((v) => v.view !== 'engine' && v.view !== 'review') ?? tab.views[0]!).view
+  ];
 
 // Edits. Each returns a new layout.
 

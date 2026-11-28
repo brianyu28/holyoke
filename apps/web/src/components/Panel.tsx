@@ -25,6 +25,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { IconDots, IconGripVertical, IconLayoutGrid, IconPlus, IconX } from '@tabler/icons-react';
 import { AnnotationBar } from './AnnotationBar';
 import { EngineView } from './EngineView';
+import { ReviewView } from './ReviewView';
 import { GameInfo } from './GameInfo';
 import { GamesList } from './GamesList';
 import { LineView } from './LineView';
@@ -60,6 +61,7 @@ import styles from './Panel.module.scss';
 
 const RENDER: Record<ViewId, () => ReactNode> = {
   engine: () => <EngineView />,
+  review: () => <ReviewView />,
   moves: () => <MoveList />,
   line: () => <LineView />,
   next: () => <NextMoves />,

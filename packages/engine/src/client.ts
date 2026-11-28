@@ -117,6 +117,7 @@ export class UciEngine {
   }
 
   dispose() {
+    this.onFail(new Error('The engine was closed')); // (if it hadn't started yet)
     this.next = null;
     this.current = null;
     this.transport.send('quit');

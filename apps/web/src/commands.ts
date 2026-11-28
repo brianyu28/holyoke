@@ -5,7 +5,9 @@ import { newFile, openDialog, save, saveAs } from './files/actions';
 import { actions, canDemote } from './state/actions';
 import { useEngine } from './state/engine';
 import { useFile } from './state/file';
-import { gameStore } from './state/game';
+import { forwardLine, gameStore } from './state/game';
+import { reviewIds, useReview } from './state/review';
+import { analyzeLine, showReview } from './state/reviewRunner';
 import {
   LAYOUT_PRESETS,
   cleanLayout,
@@ -46,6 +48,13 @@ export function allCommands(): Command[] {
 
   const list: Command[] = [
     // File
+    {
+      id: 'review-recent',
+      group: 'File',
+      label: 'Review a recent game…',
+      keywords: ['lichess', 'chess.com', 'analysis', 'my games'],
+      run: () => ui.setDialog('recent'),
+    },
     { id: 'new', group: 'File', label: 'New file', run: () => void newFile() },
     { id: 'open', group: 'File', label: 'Open…', keys: `${mod}O`, run: () => void openDialog() },
     {
@@ -214,6 +223,18 @@ export function allCommands(): Command[] {
       run: () => ui.setDialog('merge'),
     },
 
+    // Review
+    {
+      id: 'review',
+      group: 'Engine',
+      label: 'Analyze this game (game review)',
+      keywords: ['mistakes', 'blunders', 'accuracy', 'graph'],
+      disabled: useReview.getState().running,
+      run: () => {
+        showReview();
+        void analyzeLine(doc, reviewIds(doc, currentId, forwardLine(doc, g.lastChild, currentId)));
+      },
+    },
     // Engine
     {
       id: 'engine',

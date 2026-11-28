@@ -15,6 +15,7 @@ import {
 export type MoveEntryMode = 'variation' | 'ask';
 
 export type Density = 'comfortable' | 'compact';
+export type ReviewDepth = 'fast' | 'normal' | 'deep';
 export type TreeDirection = 'horizontal' | 'vertical';
 
 export interface Settings {
@@ -34,6 +35,14 @@ export interface Settings {
   engineInfinite: boolean;
   /** Arrows for the engine's best moves. */
   engineArrows: boolean;
+  /** How deep game review looks at every move. */
+  reviewDepth: ReviewDepth;
+  /** After the first pass, look again, deeper, at the moves that matter. */
+  reviewRefine: boolean;
+  /** Your usernames, for importing and reviewing your games. */
+  accounts: { lichess: string; chesscom: string };
+  /** The site last used for import or review. */
+  accountSite: 'lichess' | 'chesscom';
   /** Board width on phones and portrait tablets, as a fraction of the screen width. */
   boardScale: number;
   /** Which views the side panel shows, as tabs of stacked views. */
@@ -53,6 +62,10 @@ export const DEFAULT_SETTINGS: Settings = {
   treeDirection: 'horizontal',
   treeLayout: 'clear',
   boardScale: 1,
+  reviewDepth: 'normal',
+  reviewRefine: true,
+  accounts: { lichess: '', chesscom: '' },
+  accountSite: 'lichess',
   engineLines: 2,
   engineInfinite: false,
   engineArrows: true,
@@ -81,6 +94,7 @@ export const useSettings = create<SettingsStore>()(
       merge: (persisted, current) => {
         const s = { ...current, ...(persisted as Partial<Settings>) };
         s.panelLayout = cleanLayout(s.panelLayout); // (also reads version 1's lists of names)
+        s.accounts = { ...current.accounts, ...s.accounts, ...importedAccounts(s.accounts) };
         // A preset's layout follows the preset when it changes (e.g. new views), but keeps
         // the user's resized views when it hasn't.
         if (s.panelPreset !== 'custom' && LAYOUT_PRESETS[s.panelPreset]) {
@@ -92,3 +106,24 @@ export const useSettings = create<SettingsStore>()(
     },
   ),
 );
+
+/** Save a username that worked, for next time. */
+export function rememberAccount(site: Settings['accountSite'], username: string) {
+  const s = useSettings.getState();
+  s.set({ accountSite: site, accounts: { ...s.accounts, [site]: username.trim() } });
+}
+
+/** Usernames the import dialog saved before accounts were settings. */
+function importedAccounts(have: Settings['accounts']): Partial<Settings['accounts']> {
+  const out: Partial<Settings['accounts']> = {};
+  for (const site of ['lichess', 'chesscom'] as const) {
+    if (have?.[site] || typeof localStorage === 'undefined') continue;
+    try {
+      const v: unknown = JSON.parse(localStorage.getItem(`holyoke.import.user.${site}`) ?? '""');
+      if (typeof v === 'string' && v) out[site] = v;
+    } catch {
+      // not ours
+    }
+  }
+  return out;
+}

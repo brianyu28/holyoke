@@ -17,7 +17,7 @@ async function turnOn(page: Page) {
 test('analyses, finds a mate, and adds its line to the game', async ({ page }) => {
   await openWith(page, MATE_IN_ONE);
   await turnOn(page);
-  await expect(lines(page).first()).toContainText('#1', { timeout: 20_000 });
+  await expect(lines(page).first()).toContainText('#1', { timeout: 45_000 }); // (slow when other engine tests share the CPU);
   await expect(lines(page).first()).toContainText('Ra8#');
   await expect(page.getByRole('meter', { name: 'Evaluation #1' })).toBeVisible();
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Menu, Tooltip, UnstyledButton } from '@mantine/core';
 import {
   IconArrowMerge,
+  IconChartLine,
   IconChessKnight,
   IconClipboardText,
   IconDeviceFloppy,
@@ -54,6 +55,10 @@ export function FileMenu() {
         </UnstyledButton>
       </Menu.Target>
       <Menu.Dropdown>
+        <Menu.Item leftSection={<IconChartLine size={16} />} onClick={() => setDialog('recent')}>
+          Review a recent game…
+        </Menu.Item>
+        <Menu.Divider />
         <Menu.Item leftSection={<IconFilePlus size={16} />} onClick={() => void newFile()}>
           New file
         </Menu.Item>

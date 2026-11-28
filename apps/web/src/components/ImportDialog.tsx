@@ -13,7 +13,6 @@ import {
   TextInput,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { useLocalStorage } from '@mantine/hooks';
 import { flushAutosave } from '../files/autosave';
 import {
   ImportError,
@@ -23,6 +22,7 @@ import {
   type Speed,
 } from '../files/importOnline';
 import { useFile } from '../state/file';
+import { rememberAccount, useSettings } from '../state/settings';
 
 const PERIODS = [
   { value: 'all', label: 'Any time' },
@@ -35,14 +35,12 @@ const SITE_NAMES: Record<Site, string> = { lichess: 'Lichess', chesscom: 'Chess.
 
 /** Download a player's games from lichess or chess.com into a new file. */
 export function ImportForm({ onDone }: { onDone: () => void }) {
-  const [site, setSite] = useLocalStorage<Site>({
-    key: 'holyoke.import.site',
-    defaultValue: 'lichess',
-  });
-  const [username, setUsername] = useLocalStorage({
-    key: `holyoke.import.user.${site}`,
-    defaultValue: '',
-  });
+  const site = useSettings((s) => s.accountSite);
+  const saved = useSettings((s) => s.accounts[site]);
+  const [typed, setTyped] = useState<Partial<Record<Site, string>>>({});
+  const username = typed[site] ?? saved;
+  const setSite = (v: Site) => useSettings.getState().set({ accountSite: v });
+  const setUsername = (v: string) => setTyped({ ...typed, [site]: v });
   const [max, setMax] = useState<number | string>(100);
   const [period, setPeriod] = useState('all');
   const [ratedOnly, setRatedOnly] = useState(false);
@@ -71,6 +69,7 @@ export function ImportForm({ onDone }: { onDone: () => void }) {
       });
       const count = text.match(/^\[Event /gm)?.length ?? 0;
       if (count === 0) throw new ImportError('No games found for that player and period.');
+      rememberAccount(site, username);
       await flushAutosave();
       await useFile.getState().openText(`${site}-${username.trim()}.pgn`, text, { isNew: true });
       notifications.show({ message: `Imported ${count} ${count === 1 ? 'game' : 'games'}.` });

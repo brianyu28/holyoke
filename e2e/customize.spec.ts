@@ -136,8 +136,9 @@ test.describe('customizing on touch', () => {
     await page.getByRole('button', { name: 'Customize the panel' }).tap();
     await page.getByRole('button', { name: 'Annotate options' }).tap();
     await page.getByRole('menuitem', { name: 'Move up' }).tap();
-    await expect(panel(page).locator('section').nth(1)).toHaveAttribute('data-view', 'annotate');
+    // engine, review, annotate, moves
+    await expect(panel(page).locator('section').nth(2)).toHaveAttribute('data-view', 'annotate');
     await page.getByRole('button', { name: 'Done' }).tap();
-    await expect(panel(page).locator('section').nth(1)).toHaveAttribute('data-view', 'annotate');
+    await expect(panel(page).locator('section').nth(2)).toHaveAttribute('data-view', 'annotate');
   });
 });
