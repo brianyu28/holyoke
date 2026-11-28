@@ -1,0 +1,127 @@
+.root {
+  padding: 4px 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.progress {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dimmed);
+}
+
+.score,
+.lineScore {
+  flex: none;
+  border-radius: var(--mantine-radius-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+
+  &[data-side='white'],
+  &[data-side='even'] {
+    background: #f4f4f4;
+    color: #222;
+    box-shadow: inset 0 0 0 1px #ccc;
+  }
+
+  &[data-side='black'] {
+    background: #333;
+    color: #f4f4f4;
+  }
+}
+
+.score {
+  min-width: 4.2em;
+  padding: 2px 6px;
+  font-size: var(--mantine-font-size-lg);
+}
+
+.lines {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: var(--mantine-font-size-sm);
+
+  & + & {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+
+  &:hover .add {
+    opacity: 1;
+  }
+}
+
+.lineScore {
+  min-width: 3.8em;
+  margin-top: 2px;
+  padding: 0 4px;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.6;
+}
+
+.pv {
+  flex: 1;
+  min-width: 0;
+  // two lines at most: the rest of a long line isn't worth the space
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.6;
+}
+
+.move {
+  padding: 0 2px;
+  margin-right: 2px;
+  border-radius: var(--mantine-radius-xs);
+
+  &:hover {
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+.number {
+  margin-right: 2px;
+  color: var(--mantine-color-dimmed);
+}
+
+.add {
+  flex: none;
+  opacity: 0.5;
+
+  @media (pointer: coarse) {
+    opacity: 1;
+  }
+}

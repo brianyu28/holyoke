@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { MOVE_NAGS } from '@holyoke/core';
 import { actions } from '../state/actions';
+import { useEngine } from '../state/engine';
 import { gameStore } from '../state/game';
 import { focusCommentEditor } from '../state/ui';
 import { openDialog, save, saveAs } from '../files/actions';
@@ -11,7 +12,7 @@ const isTyping = (t: EventTarget | null) =>
 
 /**
  * Global shortcuts: open/save, navigation, undo/redo, NAGs (1–6), delete, comment (C),
- * flip (F). Apart from open/save, ignored while typing in a field or when a dialog or menu
+ * flip (F), engine (Space). Apart from open/save, ignored while typing in a field or when a dialog or menu
  * is open.
  */
 export function useKeyboardShortcuts() {
@@ -46,6 +47,8 @@ export function useKeyboardShortcuts() {
       else if (e.key === 'Home') g.toStart();
       else if (e.key === 'End') g.toEnd();
       else if (e.key === 'f' || e.key === 'F') g.flip();
+      else if (e.key === ' ' && !(e.target instanceof HTMLButtonElement))
+        useEngine.getState().toggle();
       else if (e.key === 'c' || e.key === 'C') focusCommentEditor();
       else if (e.key === 'Delete' || e.key === 'Backspace') actions.deleteFrom(g.currentId);
       else if (/^[1-6]$/.test(e.key)) actions.toggleNag(g.currentId, MOVE_NAGS[Number(e.key) - 1]!);

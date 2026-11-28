@@ -1,0 +1,70 @@
+// Vertical, in the gap right of the board; horizontal under the board where the board sits
+// above the panel (phones, portrait tablets). White's side is at the bottom (left), or the
+// top (right) when the board is flipped.
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 10px);
+  width: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #403d39;
+
+  @media (max-width: 64em) and (orientation: portrait) {
+    top: auto;
+    bottom: -7px;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 5px;
+    border-radius: 0;
+  }
+}
+
+.white {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--white) * 100%);
+  background: #f4f4f4;
+  transition:
+    height 0.4s ease,
+    width 0.4s ease;
+
+  [data-flipped] > & {
+    top: 0;
+    bottom: auto;
+  }
+
+  @media (max-width: 64em) and (orientation: portrait) {
+    top: 0;
+    right: auto;
+    height: auto;
+    width: calc(var(--white) * 100%);
+
+    [data-flipped] > & {
+      left: auto;
+      right: 0;
+    }
+  }
+}
+
+// a tick at 0.00
+.middle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgb(128 128 128 / 60%);
+
+  @media (max-width: 64em) and (orientation: portrait) {
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    height: auto;
+  }
+}

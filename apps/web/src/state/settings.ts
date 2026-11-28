@@ -21,6 +21,12 @@ export interface Settings {
   density: Density;
   treeDirection: TreeDirection;
   treeLayout: TreeLayoutMode;
+  /** Engine lines shown (MultiPV), 1–5. */
+  engineLines: number;
+  /** Keep analysing past the usual depth (uses more battery). */
+  engineInfinite: boolean;
+  /** Arrows for the engine's best moves. */
+  engineArrows: boolean;
   /** Board width on phones and portrait tablets, as a fraction of the screen width. */
   boardScale: number;
   /** Which views the side panel shows, as tabs of stacked views. */
@@ -40,6 +46,9 @@ export const DEFAULT_SETTINGS: Settings = {
   treeDirection: 'horizontal',
   treeLayout: 'clear',
   boardScale: 1,
+  engineLines: 2,
+  engineInfinite: false,
+  engineArrows: true,
   panelLayout: LAYOUT_PRESETS.standard.tabs,
   panelPreset: 'standard',
 };
@@ -56,6 +65,17 @@ export const useSettings = create<SettingsStore>()(
       set: (patch) => set(patch),
       reset: () => set(DEFAULT_SETTINGS),
     }),
-    { name: 'holyoke.settings', version: 1 },
+    {
+      name: 'holyoke.settings',
+      version: 1,
+      // Layouts from a preset follow the preset (so new views, like Engine, show up).
+      merge: (persisted, current) => {
+        const s = { ...current, ...(persisted as Partial<Settings>) };
+        if (s.panelPreset !== 'custom' && LAYOUT_PRESETS[s.panelPreset]) {
+          s.panelLayout = LAYOUT_PRESETS[s.panelPreset].tabs;
+        }
+        return s;
+      },
+    },
   ),
 );

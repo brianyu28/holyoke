@@ -1,4 +1,4 @@
-import { commands, type NodeId } from '@holyoke/core';
+import { commands, type Evaluation, type NodeId } from '@holyoke/core';
 import type { BoardShape } from '@holyoke/board';
 import { gameStore } from './game';
 
@@ -14,11 +14,23 @@ export const actions = {
     gameStore.getState().apply('Edit comment', (d) => commands.setComments(d, id, comments));
   },
   drawShape(id: NodeId, shape: BoardShape) {
-    if (shape.brush === 'paleBlue' || shape.brush === 'paleGrey') return;
     const color = shape.brush;
+    if (color === 'paleBlue' || color === 'paleGrey' || color === 'engine') return; // not drawable
     gameStore
       .getState()
       .apply('Draw', (d) => commands.toggleShape(d, id, { color, from: shape.from, to: shape.to }));
+  },
+  /** Add moves (e.g. an engine line) from `id`, reusing moves already there, and go to the end. */
+  playLine(id: NodeId, ucis: readonly string[]) {
+    gameStore.getState().apply(
+      'Add engine line',
+      (d) => commands.addLine(d, id, ucis),
+      (end) => end,
+    );
+  },
+  /** Store an evaluation on a position, as `[%eval]` in the PGN. */
+  setEval(id: NodeId, evaluation: Evaluation | undefined) {
+    gameStore.getState().apply('Save evaluation', (d) => commands.setEval(d, id, evaluation));
   },
   clearShapes(id: NodeId) {
     gameStore.getState().apply('Clear arrows', (d) => commands.setShapes(d, id, []));

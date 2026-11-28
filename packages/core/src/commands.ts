@@ -5,7 +5,7 @@
 import { createNode } from './game';
 import { nagGroup } from './nag';
 import { playUci, positionFromFen } from './position';
-import type { GameDoc, MoveNode, NodeId, Shape } from './types';
+import type { Evaluation, GameDoc, MoveNode, NodeId, Shape } from './types';
 
 function node(doc: GameDoc, id: NodeId): MoveNode {
   const n = doc.nodes[id];
@@ -131,6 +131,13 @@ export function setComments(doc: GameDoc, id: NodeId, comments: readonly string[
 
 export function setStartingComments(doc: GameDoc, id: NodeId, comments: readonly string[]): void {
   node(doc, id).startingComments = comments.map((c) => c.trim()).filter(Boolean);
+}
+
+/** Set (or clear) a position's `[%eval]`. */
+export function setEval(doc: GameDoc, id: NodeId, evaluation: Evaluation | undefined): void {
+  const n = node(doc, id);
+  if (evaluation) n.eval = evaluation;
+  else delete n.eval;
 }
 
 /** Toggle a NAG. Setting one from an exclusive group (e.g. `!` vs `?`) replaces the other. */

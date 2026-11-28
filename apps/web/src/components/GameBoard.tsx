@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { makeSquare } from 'chessops/util';
 import { Board, boardTheme, type MoveIntent } from '@holyoke/board';
-import { boardView } from '../state/boardView';
+import { boardView, engineArrows } from '../state/boardView';
+import { useEngine } from '../state/engine';
 import { gameStore, useGame } from '../state/game';
 import { useSettings } from '../state/settings';
 import { actions } from '../state/actions';
@@ -17,6 +18,7 @@ export function GameBoard({ className }: { className?: string }) {
   const orientation = useGame((s) => s.orientation);
   const settings = useSettings();
   const brush = useUi((s) => s.brush);
+  const analysis = useEngine((s) => (s.enabled ? s.analysis : null));
 
   const view = useMemo(
     () =>
@@ -27,6 +29,11 @@ export function GameBoard({ className }: { className?: string }) {
       }),
     [doc, currentId, nextChild, settings.variationArrows],
   );
+
+  const autoShapes = useMemo(() => {
+    const engine = settings.engineArrows ? engineArrows(analysis, view.fen) : [];
+    return engine.length ? [...view.autoShapes, ...engine] : view.autoShapes;
+  }, [view, analysis, settings.engineArrows]);
 
   const onMove = ({ from, to, promotion }: MoveIntent) => {
     const uci = makeSquare(from) + makeSquare(to) + (promotion ? PROMOTION_LETTER[promotion] : '');
@@ -43,7 +50,7 @@ export function GameBoard({ className }: { className?: string }) {
       lastMove={view.lastMove}
       check={view.check}
       shapes={view.shapes}
-      autoShapes={view.autoShapes}
+      autoShapes={autoShapes}
       theme={boardTheme(settings.boardTheme)}
       pieceSet={settings.pieceSet}
       coordinates={settings.coordinates}

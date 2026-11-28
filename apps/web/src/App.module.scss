@@ -57,6 +57,7 @@ $nav-height: 56px;
 }
 
 .boardBox {
+  position: relative;
   // the largest square that fits beside the panel and above the nav bar
   width: min(
     calc(100dvh - #{$header-height} - #{$nav-height} - 2 * var(--mantine-spacing-lg)),

@@ -20,6 +20,7 @@ export const BRUSH_COLORS: Readonly<Record<Brush, string>> = {
   yellow: '#e68f00',
   paleBlue: '#003088',
   paleGrey: '#4a4a4a',
+  engine: '#6a3d9a', // the engine's suggestions, distinct from the game's variations
 };
 
 /** Highlight colors laid over squares (theme-independent, like lichess). */

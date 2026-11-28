@@ -3,7 +3,7 @@ import type { Color, Piece, Role, Square } from 'chessops/types';
 export type { Color, Piece, Role, Square };
 
 /** Named brushes, matching the lichess/PGN `[%cal]` colors, plus pale ones for hints. */
-export type Brush = 'green' | 'red' | 'blue' | 'yellow' | 'paleBlue' | 'paleGrey';
+export type Brush = 'green' | 'red' | 'blue' | 'yellow' | 'paleBlue' | 'paleGrey' | 'engine';
 
 /** An arrow (from ≠ to) or circle (from = to) drawn on the board. */
 export interface BoardShape {

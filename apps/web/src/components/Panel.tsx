@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Alert, Tabs } from '@mantine/core';
 import { AnnotationBar } from './AnnotationBar';
+import { EngineView } from './EngineView';
 import { GameInfo } from './GameInfo';
 import { GamesList } from './GamesList';
 import { LineView } from './LineView';
@@ -18,6 +19,7 @@ import styles from './Panel.module.scss';
  * their content's height (up to a limit), `self` views fill and do their own scrolling.
  */
 const VIEWS: Record<ViewId, { size: 'fill' | 'fit' | 'self'; render: () => ReactNode }> = {
+  engine: { size: 'fit', render: () => <EngineView /> },
   moves: { size: 'fill', render: () => <MoveList /> },
   line: { size: 'fit', render: () => <LineView /> },
   next: { size: 'fit', render: () => <NextMoves /> },

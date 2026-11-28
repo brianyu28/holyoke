@@ -26,6 +26,7 @@
   "dependencies": {
     "@holyoke/board": "workspace:*",
     "@holyoke/core": "workspace:*",
+    "@holyoke/engine": "workspace:*",
     "@mantine/core": "^9.8.2",
     "@mantine/hooks": "^9.8.2",
     "@mantine/notifications": "^9.8.2",
@@ -35,6 +36,7 @@
     "idb-keyval": "^6.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "stockfish": "^19.0.1",
     "zustand": "^5.1.0"
   }
 }

@@ -26,3 +26,17 @@ test('has an installable manifest with icons and a .pgn file handler', async ({ 
     expect((await page.request.get(icon.src)).ok()).toBe(true);
   }
 });
+
+test('the engine works offline after its first use', async ({ page, context }) => {
+  test.slow();
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // now controlled by the service worker, which caches the engine
+  await page.getByRole('switch', { name: 'Engine' }).first().click({ force: true });
+  await expect(page.getByText(/^Depth \d+/)).toBeVisible({ timeout: 20_000 });
+
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('switch', { name: 'Engine' }).first().click({ force: true });
+  await expect(page.getByText(/^Depth \d+/)).toBeVisible({ timeout: 20_000 });
+});

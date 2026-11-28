@@ -3,6 +3,7 @@ import { ActionIcon, Group, LoadingOverlay, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconArrowBackUp, IconArrowForwardUp, IconSettings } from '@tabler/icons-react';
 import { BoardResizer } from './components/BoardResizer';
+import { EvalBar } from './components/EvalBar';
 import { FileDialogs } from './components/FileDialogs';
 import { FileMenu } from './components/FileMenu';
 import { GameBoard } from './components/GameBoard';
@@ -70,6 +71,7 @@ export function App() {
         <section className={styles.boardArea} aria-label="Board">
           <div className={styles.boardBox} data-board-box>
             <GameBoard />
+            <EvalBar />
           </div>
           <NavBar />
           <BoardResizer />

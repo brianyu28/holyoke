@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 declare global {
   interface Window {
-    __holyoke?: { loadPgn: (pgn: string) => void };
+    __holyoke?: { loadPgn: (pgn: string) => Promise<void>; pgn: () => string };
   }
 }
 

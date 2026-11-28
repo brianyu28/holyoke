@@ -1,3 +1,6 @@
+import { createReadStream, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -31,10 +34,53 @@ function crossOriginIsolation(): Plugin {
   };
 }
 
+/**
+ * Stockfish (the `stockfish` npm package, GPL-3.0): served from node_modules in dev and copied
+ * to `engine/` in the build. Only the "lite" builds: multi-threaded, and single-threaded for
+ * pages that aren't cross-origin isolated.
+ */
+const ENGINE_FILES = [
+  'stockfish-19-lite.js',
+  'stockfish-19-lite.wasm',
+  'stockfish-19-lite-single.js',
+  'stockfish-19-lite-single.wasm',
+];
+const engineDir = join(
+  dirname(createRequire(import.meta.url).resolve('stockfish/package.json')),
+  'bin',
+);
+
+function stockfish(): Plugin {
+  return {
+    name: 'holyoke:stockfish',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = req.url?.match(/^\/engine\/([\w.-]+)$/)?.[1];
+        if (!name || !ENGINE_FILES.includes(name)) return next();
+        res.setHeader(
+          'Content-Type',
+          name.endsWith('.wasm') ? 'application/wasm' : 'text/javascript',
+        );
+        createReadStream(join(engineDir, name)).pipe(res);
+      });
+    },
+    generateBundle() {
+      for (const name of ENGINE_FILES) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `engine/${name}`,
+          source: readFileSync(join(engineDir, name)),
+        });
+      }
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     crossOriginIsolation(),
+    stockfish(),
     // Installable, offline app: a service worker precaches everything the app needs, and asks
     // before switching to a new version (see UpdatePrompt).
     VitePWA({
@@ -59,8 +105,16 @@ export default defineConfig({
         launch_handler: { client_mode: 'focus-existing' },
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'],
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The engine (~1.7MB) is cached the first time it's used, not on every install.
+        globIgnores: ['engine/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/engine/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'holyoke-engine', expiration: { maxEntries: 8 } },
+          },
+        ],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },
