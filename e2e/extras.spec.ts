@@ -46,6 +46,15 @@ test.describe('extras', () => {
     const size = await board.evaluate((el) => el.clientWidth);
     await board.click({ position: { x: (3.5 * size) / 8, y: (7.5 * size) / 8 } }); // d1
     await expect(fen).toHaveValue('4k3/8/8/8/8/8/4P3/3QK3 w - - 0 1');
+    // drag a black knight from its palette straight onto a8
+    const knight = await page.getByRole('radio', { name: 'Place black knight' }).boundingBox();
+    const box = (await board.boundingBox())!;
+    await page.mouse.move(knight!.x + knight!.width / 2, knight!.y + knight!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 16, box.y + box.height / 16, { steps: 8 });
+    await page.mouse.up();
+    await expect(fen).toHaveValue('n3k3/8/8/8/8/8/4P3/3QK3 w - - 0 1');
+    await expect(page.getByRole('radio', { name: 'Place white queen' })).toBeChecked();
     await page.getByRole('button', { name: 'Start a new game here' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await drag(page, 'd1', 'd7');

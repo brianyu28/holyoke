@@ -326,13 +326,7 @@ export function Board({
         </radialGradient>
       </defs>
 
-      {/* squares */}
-      <rect width={8} height={8} fill={theme.dark} />
-      {Array.from({ length: 64 }, (_, sq) => {
-        if (!isLightSquare(sq)) return null;
-        const [x, y] = at(sq);
-        return <rect key={sq} x={x} y={y} width={1} height={1} fill={theme.light} />;
-      })}
+      <Squares theme={theme} />
 
       {/* highlights */}
       {lastMove?.map((sq, i) => {
@@ -438,6 +432,25 @@ export function Board({
     </svg>
   );
 }
+
+/**
+ * The 64 squares: a dark board with the light squares drawn over it as one path, so there are no
+ * antialiasing seams where squares meet (which separate rects show as hairlines on some screens).
+ * The pattern is the same for both orientations.
+ */
+export function Squares({ theme }: { theme: BoardTheme }) {
+  return (
+    <g shapeRendering="crispEdges">
+      <rect width={8} height={8} fill={theme.dark} />
+      <path d={LIGHT_SQUARES} fill={theme.light} />
+    </g>
+  );
+}
+
+const LIGHT_SQUARES = Array.from({ length: 64 }, (_, i) => [i % 8, Math.floor(i / 8)])
+  .filter(([x, y]) => (x! + y!) % 2 === 0)
+  .map(([x, y]) => `M${x},${y}h1v1h-1z`)
+  .join('');
 
 function Coordinates({ orientation, theme }: { orientation: Color; theme: BoardTheme }) {
   const files = 'abcdefgh';

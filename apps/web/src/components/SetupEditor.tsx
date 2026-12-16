@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ActionIcon,
   Button,
@@ -17,7 +18,7 @@ import { IconArrowsDownUp, IconEraser, IconHandStop } from '@tabler/icons-react'
 import { Board as ChessBoard } from 'chessops/board';
 import { makeSquare } from 'chessops/util';
 import type { Piece, Role, Square } from 'chessops/types';
-import { boardTheme, pieceUrl, squareToXY, xyToSquare, type Color } from '@holyoke/board';
+import { Squares, boardTheme, pieceUrl, squareToXY, xyToSquare, type Color } from '@holyoke/board';
 import { INITIAL_FEN } from '@holyoke/core';
 import { useSettings } from '../state/settings';
 import {
@@ -35,6 +36,25 @@ type Tool = 'move' | 'erase' | Piece;
 const ROLES: Role[] = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'];
 const EMPTY_FEN = '8/8/8/8/8/8/8/8 w - - 0 1';
 const CASTLE_LABELS = { K: 'White O-O', Q: 'White O-O-O', k: 'Black O-O', q: 'Black O-O-O' };
+
+interface Drag {
+  piece: Piece;
+  /** Where it was picked up; null for a new piece from a palette. */
+  from: Square | null;
+  startX: number;
+  startY: number;
+  /** Pointer position (client px). */
+  x: number;
+  y: number;
+  /** Past the threshold that tells a drag from a tap. */
+  moved: boolean;
+  touch: boolean;
+  /** A square's size on screen, in px. */
+  size: number;
+}
+
+/** How far above the pointer a dragged piece is drawn: above the finger on touch screens. */
+const liftFor = (d: Drag) => (d.touch ? d.size / 2 : 0);
 
 const samePiece = (a: Piece | undefined, b: Piece) => a?.color === b.color && a.role === b.role;
 
@@ -67,41 +87,67 @@ export function SetupEditor({
     setState({ ...state, board });
   };
 
-  // dragging a piece (move tool)
+  // Dragging a piece: one already on the board (move tool), or a new one from a palette. The
+  // dragged piece floats above everything, so it can leave the board (to be removed).
   const svgRef = useRef<SVGSVGElement>(null);
-  const [drag, setDrag] = useState<{ from: Square; piece: Piece; x: number; y: number } | null>(
-    null,
-  );
-  const toBoard = (e: React.PointerEvent) => {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragged = useRef(false); // a palette press that became a drag isn't also a click
+
+  const squareAt = (e: { clientX: number; clientY: number }) => {
     const r = svgRef.current!.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * 8, y: ((e.clientY - r.top) / r.height) * 8 };
+    const x = ((e.clientX - r.left) / r.width) * 8;
+    const y = ((e.clientY - r.top) / r.height) * 8;
+    return xyToSquare(x, y, orientation);
+  };
+  const startDrag = (e: React.PointerEvent, piece: Piece, from: Square | null) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({
+      piece,
+      from,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+      touch: e.pointerType !== 'mouse',
+      size: svgRef.current!.getBoundingClientRect().width / 8,
+    });
+  };
+  const moveDrag = (e: React.PointerEvent) => {
+    if (!drag) return;
+    const moved = drag.moved || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6;
+    setDrag({ ...drag, x: e.clientX, y: e.clientY, moved });
+  };
+  /** Ends a drag; whether it moved, and the square it was dropped on (null: off the board). */
+  const endDrag = (e: React.PointerEvent) => {
+    if (!drag) return null;
+    setDrag(null);
+    if (!drag.moved) return { moved: false, to: null };
+    // on touch screens the piece floats above the finger: drop it where it's shown
+    const to = squareAt({ clientX: e.clientX, clientY: e.clientY - liftFor(drag) });
+    return { moved: true, to };
   };
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    const { x, y } = toBoard(e);
-    const sq = xyToSquare(x, y, orientation);
+    if (e.button !== 0) return;
+    const sq = squareAt(e);
     if (sq === null) return;
     const here = state.board.get(sq);
     if (tool === 'erase') return editBoard((b) => void b.take(sq));
     if (tool !== 'move') {
       return editBoard((b) => (samePiece(here, tool) ? void b.take(sq) : b.set(sq, tool)));
     }
-    if (!here) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDrag({ from: sq, piece: here, x, y });
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (drag) setDrag({ ...drag, ...toBoard(e) });
+    if (here) startDrag(e, here, sq);
   };
   const onPointerUp = (e: React.PointerEvent) => {
-    if (!drag) return;
-    const { x, y } = toBoard(e);
-    const to = xyToSquare(x, y, orientation);
-    setDrag(null);
-    if (to === drag.from) return;
+    const d = drag;
+    const end = endDrag(e);
+    if (!d || !end) return;
+    const to = end.to;
+    if (to === d.from) return;
     editBoard((b) => {
-      b.take(drag.from);
-      if (to !== null) b.set(to, drag.piece); // dropped off the board: removed
+      if (d.from !== null) b.take(d.from);
+      if (to !== null) b.set(to, d.piece); // dropped off the board: removed
     });
   };
 
@@ -118,7 +164,25 @@ export function SetupEditor({
             aria-label={`Place ${color} ${role}`}
             className={styles.tool}
             data-active={active || undefined}
-            onClick={() => setTool(piece)}
+            // drag onto the board to place one; tap (or click) to place several by tapping squares
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              dragged.current = false;
+              startDrag(e, piece, null);
+            }}
+            onPointerMove={moveDrag}
+            onPointerUp={(e) => {
+              const end = endDrag(e);
+              if (!end?.moved) return;
+              dragged.current = true;
+              const to = end.to;
+              if (to !== null) editBoard((b) => b.set(to, piece));
+            }}
+            onPointerCancel={() => setDrag(null)}
+            onClick={() => {
+              if (!dragged.current) setTool(piece);
+              dragged.current = false;
+            }}
           >
             <img src={pieceUrl(pieceSet, piece)} alt="" draggable={false} />
           </UnstyledButton>
@@ -139,26 +203,13 @@ export function SetupEditor({
           aria-label="Setup board"
           data-tool={typeof tool === 'string' ? tool : 'place'}
           onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
+          onPointerMove={moveDrag}
           onPointerUp={onPointerUp}
           onPointerCancel={() => setDrag(null)}
         >
-          {Array.from({ length: 64 }, (_, sq) => {
-            const [x, y] = squareToXY(sq, orientation);
-            const light = (x + y) % 2 === 0;
-            return (
-              <rect
-                key={sq}
-                x={x}
-                y={y}
-                width={1}
-                height={1}
-                fill={light ? theme.light : theme.dark}
-              />
-            );
-          })}
+          <Squares theme={theme} />
           {[...state.board].map(([sq, piece]) => {
-            if (drag?.from === sq) return null;
+            if (drag?.moved && drag.from === sq) return null;
             const [x, y] = squareToXY(sq, orientation);
             return (
               <image
@@ -172,16 +223,6 @@ export function SetupEditor({
               />
             );
           })}
-          {drag && (
-            <image
-              href={pieceUrl(pieceSet, drag.piece)}
-              x={drag.x - 0.5}
-              y={drag.y - 0.5}
-              width={1}
-              height={1}
-              pointerEvents="none"
-            />
-          )}
         </svg>
         {palette(orientation)}
         <Group gap={4} justify="center" mt={4}>
@@ -222,6 +263,22 @@ export function SetupEditor({
           </Tooltip>
         </Group>
       </div>
+
+      {drag?.moved &&
+        createPortal(
+          <img
+            src={pieceUrl(pieceSet, drag.piece)}
+            alt=""
+            className={styles.dragging}
+            style={{
+              width: drag.size,
+              height: drag.size,
+              left: drag.x - drag.size / 2,
+              top: drag.y - drag.size / 2 - liftFor(drag),
+            }}
+          />,
+          document.body,
+        )}
 
       <Stack gap="sm" className={styles.controls}>
         <Group gap="xs">

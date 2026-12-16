@@ -1,5 +1,6 @@
 $header-height: 48px;
 $nav-height: 56px;
+$min-panel-height: 132px; // panel tabs plus a few moves, below the board on phones
 
 .app {
   display: flex;
@@ -79,12 +80,15 @@ $nav-height: 56px;
     calc(100vw - 340px - 3 * var(--mantine-spacing-lg))
   );
 
-  // phones and portrait tablets: full width, or smaller if resized with the handle (see
-  // BoardResizer), always leaving room for the panel
+  // phones and portrait tablets: edge to edge, or smaller if resized with the handle (see
+  // BoardResizer). Only a very short screen shrinks it, to keep a few rows of the panel in view.
   @media (max-width: 64em) and (orientation: portrait) {
     width: min(
       calc(100vw * var(--hk-board-scale, 1)),
-      calc(100dvh - #{$header-height} - #{$nav-height} - 2 * var(--hk-player-height) - 220px)
+      calc(
+        100dvh - #{$header-height} - #{$nav-height} - 2 * var(--hk-player-height) -
+          #{$min-panel-height}
+      )
     );
     margin: 0 auto;
   }

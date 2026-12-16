@@ -39,6 +39,10 @@
   max-width: 44px;
   aspect-ratio: 1;
   border-radius: var(--mantine-radius-sm);
+  touch-action: none; // pieces are dragged from here
+  -webkit-touch-callout: none;
+  user-select: none;
+  cursor: grab;
 
   &:hover {
     background: var(--mantine-color-default-hover);
@@ -63,4 +67,12 @@
 
 .fen {
   font-family: var(--mantine-font-family-monospace);
+}
+
+// a piece being dragged, on top of the dialog
+.dragging {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 35%));
 }
