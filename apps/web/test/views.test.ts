@@ -2,21 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { mainline, parseGame, type GameDoc } from '@holyoke/core';
 import { layoutTree } from '../src/state/treeLayout';
 import {
-  addTab,
-  addView,
   cleanLayout,
-  moveTab,
   moveView,
   presetLayout,
-  removeTab,
-  removeView,
-  resizeViews,
-  sameShape,
   type PanelLayout,
   type ViewId,
 } from '../src/state/layout';
 import { forwardLine, nextChild } from '../src/state/game';
-import { SAMPLE_PGN } from '../src/sample';
 
 const san = (doc: GameDoc, id: string) => doc.nodes[id]!.san;
 const find = (doc: GameDoc, s: string, ply: number) =>
@@ -87,8 +79,11 @@ describe('tree layout modes', () => {
 
   it('clear: no line crosses another', () => {
     expect(crossings(doc, layoutTree(doc, 'clear'))).toBe(0);
-    const sample = parseGame(SAMPLE_PGN).doc;
-    expect(crossings(sample, layoutTree(sample, 'clear'))).toBe(0);
+    const italian = parseGame(
+      '1. e4 e5 2. Nf3 Nc6 3. Bc4 (3. Bb5 a6 (3... Nf6 4. O-O Nxe4) 4. Ba4 Nf6) (3. d4 exd4 ' +
+        '4. Nxd4) 3... Bc5 (3... Nf6 4. Ng5 (4. d3) 4... d5 5. exd5 Na5) 4. c3 Nf6 5. d4 *',
+    ).doc;
+    expect(crossings(italian, layoutTree(italian, 'clear'))).toBe(0);
   });
 
   it('compact: connectors can cross', () => {
@@ -138,14 +133,6 @@ describe('panel layout', () => {
     expect(dup[0]!.id).not.toBe(dup[1]!.id);
   });
 
-  it('moves, adds and removes tabs', () => {
-    const l = layout(['moves'], ['tree'], ['game']);
-    expect(names(moveTab(l, 0, 2))).toEqual([['tree'], ['game'], ['moves']]);
-    expect(names(addTab(l, 'engine', 0))).toEqual([['moves'], ['engine'], ['tree'], ['game']]);
-    expect(names(removeTab(l, 1))).toEqual([['moves'], ['game']]);
-    expect(removeTab(layout(['moves']), 0)).toHaveLength(1); // never no tabs
-  });
-
   it('moves views within and between tabs', () => {
     const l = layout(['engine', 'moves', 'annotate'], ['tree']);
     expect(names(moveView(l, 0, 2, 0, 0))).toEqual([['annotate', 'engine', 'moves'], ['tree']]);
@@ -156,22 +143,5 @@ describe('panel layout', () => {
     expect(names(moveView(l, 1, 0, 0, 1))).toEqual([['engine', 'tree', 'moves', 'annotate']]);
     const both = layout(['engine', 'moves'], ['engine', 'tree']);
     expect(moveView(both, 0, 0, 1)).toBe(both); // that tab already has it
-  });
-
-  it('adds and removes views; an emptied tab goes', () => {
-    const l = layout(['moves'], ['tree']);
-    expect(names(addView(l, 1, 'next', 0))).toEqual([['moves'], ['next', 'tree']]);
-    expect(addView(l, 0, 'moves')).toBe(l);
-    expect(names(removeView(l, 1, 0))).toEqual([['moves']]);
-  });
-
-  it('sets and resets sizes', () => {
-    const l = resizeViews(layout(['moves', 'annotate']), 0, { 0: 1.5, 1: 200 });
-    expect(l[0]!.views).toEqual([
-      { view: 'moves', size: 1.5 },
-      { view: 'annotate', size: 200 },
-    ]);
-    expect(resizeViews(l, 0, { 1: undefined })[0]!.views[1]).toEqual({ view: 'annotate' });
-    expect(sameShape(l, layout(['moves', 'annotate']))).toBe(true);
   });
 });

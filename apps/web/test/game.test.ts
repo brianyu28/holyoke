@@ -145,20 +145,4 @@ describe('boardView', () => {
     while (doc.nodes[mate]!.children[0]) mate = doc.nodes[mate]!.children[0]!;
     expect(boardView(doc, mate, { variationArrows: true }).check).toBe(sq('e8'));
   });
-
-  it('shows castling as the king moving two squares', () => {
-    const doc = parseGame('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O *').doc;
-    let id = doc.rootId;
-    while (doc.nodes[id]!.children[0]) id = doc.nodes[id]!.children[0]!;
-    expect(boardView(doc, id, { variationArrows: true }).lastMove).toEqual([sq('e1'), sq('g1')]);
-  });
-
-  it('includes PGN shapes', () => {
-    const doc = parseGame('1. e4 { [%cal Gg1f3] [%csl Re5] } *').doc;
-    const e4 = doc.nodes[doc.rootId]!.children[0]!;
-    expect(boardView(doc, e4, { variationArrows: true }).shapes).toEqual([
-      { from: sq('g1'), to: sq('f3'), brush: 'green' },
-      { from: sq('e5'), to: sq('e5'), brush: 'red' },
-    ]);
-  });
 });

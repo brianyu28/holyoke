@@ -1,3 +1,5 @@
+import { invoke, isDesktop } from '../desktop';
+
 /**
  * How files are opened and saved, depending on what the platform offers:
  *
@@ -6,19 +8,31 @@
  * - **Fallback** (Safari, Firefox, iOS): open with a file input; saving downloads a copy, or
  *   on touch devices opens the share sheet ("Save to Files" on iOS).
  *
- * The desktop app gets a native backend in Phase 9.
+ * - **Desktop** (the Tauri app): native open/save dialogs and files by path.
  */
+
+/** A file on disk, from the desktop app. */
+export interface DesktopFile {
+  kind: 'desktop';
+  path: string;
+  name: string;
+}
+
+/** Where an opened file lives, for saving in place: a browser file handle, or a path. */
+export type FileRef = FileSystemFileHandle | DesktopFile;
+
+export const isDesktopFile = (ref: FileRef): ref is DesktopFile => ref.kind === 'desktop';
 
 export interface OpenedFile {
   name: string;
   text: string;
-  /** Handle for saving in place, when the platform has them. */
-  handle: FileSystemFileHandle | null;
+  /** For saving in place, when the platform can. */
+  handle: FileRef | null;
 }
 
 export interface SavedFile {
   name: string;
-  handle: FileSystemFileHandle | null;
+  handle: FileRef | null;
 }
 
 export interface FileBackend {
@@ -27,7 +41,7 @@ export interface FileBackend {
   /** Ask the user for files to open. Resolves to [] when cancelled. */
   open(): Promise<OpenedFile[]>;
   /** Write to a file opened earlier (asking for permission if needed). */
-  write(handle: FileSystemFileHandle, text: string): Promise<void>;
+  write(ref: FileRef, text: string): Promise<void>;
   /** Save under a new name. Resolves to null when cancelled. */
   saveAs(suggestedName: string, text: string): Promise<SavedFile | null>;
 }
@@ -41,18 +55,29 @@ const PGN_TYPES: FilePickerAcceptType[] = [
 
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
-export async function readHandle(handle: FileSystemFileHandle): Promise<OpenedFile> {
-  const file = await handle.getFile();
-  return { name: file.name, text: await file.text(), handle };
+/** Read a file again (its current contents on disk). */
+export async function readHandle(ref: FileRef): Promise<OpenedFile> {
+  if (isDesktopFile(ref)) return readDesktopFile(ref.path);
+  const file = await ref.getFile();
+  return { name: file.name, text: await file.text(), handle: ref };
 }
 
 /** Ask for permission on a stored handle. Must be called from a user gesture. */
 export async function ensurePermission(
-  handle: FileSystemFileHandle,
+  ref: FileRef,
   mode: FileSystemPermissionMode,
 ): Promise<boolean> {
-  if ((await handle.queryPermission?.({ mode })) === 'granted') return true;
-  return (await handle.requestPermission?.({ mode })) === 'granted';
+  if (isDesktopFile(ref)) return true; // (the desktop app reads and writes .pgn files freely)
+  if ((await ref.queryPermission?.({ mode })) === 'granted') return true;
+  return (await ref.requestPermission?.({ mode })) === 'granted';
+}
+
+/** Whether two refs are the same file. */
+export async function sameFile(a: FileRef, b: FileRef): Promise<boolean> {
+  if (isDesktopFile(a) || isDesktopFile(b)) {
+    return isDesktopFile(a) && isDesktopFile(b) && a.path === b.path;
+  }
+  return a.isSameEntry(b);
 }
 
 export const fsAccessBackend: FileBackend = {
@@ -66,11 +91,12 @@ export const fsAccessBackend: FileBackend = {
       throw e;
     }
   },
-  async write(handle, text) {
-    if (!(await ensurePermission(handle, 'readwrite'))) {
-      throw new Error(`Permission to save ${handle.name} was denied.`);
+  async write(ref, text) {
+    if (isDesktopFile(ref)) throw new Error('Not a browser file');
+    if (!(await ensurePermission(ref, 'readwrite'))) {
+      throw new Error(`Permission to save ${ref.name} was denied.`);
     }
-    const w = await handle.createWritable();
+    const w = await ref.createWritable();
     await w.write(text);
     await w.close();
   },
@@ -132,8 +158,47 @@ export const fallbackBackend: FileBackend = {
   },
 };
 
-export const backend: FileBackend =
-  typeof window !== 'undefined' && 'showOpenFilePicker' in window
+// ---- desktop ----
+
+const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
+const desktopFile = (path: string): DesktopFile => ({
+  kind: 'desktop',
+  path,
+  name: baseName(path),
+});
+
+export async function readDesktopFile(path: string): Promise<OpenedFile> {
+  const text = await invoke<string>('read_pgn', { path });
+  return { name: baseName(path), text, handle: desktopFile(path) };
+}
+
+const DIALOG_FILTERS = [{ name: 'PGN files', extensions: ['pgn'] }];
+
+export const desktopBackend: FileBackend = {
+  inPlace: true,
+  async open() {
+    const { open } = await import('@tauri-apps/plugin-dialog');
+    const picked = await open({ multiple: true, directory: false, filters: DIALOG_FILTERS });
+    const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked];
+    return Promise.all(paths.map(readDesktopFile));
+  },
+  async write(ref, text) {
+    if (!isDesktopFile(ref)) throw new Error('Not a desktop file');
+    await invoke('write_pgn', { path: ref.path, text });
+  },
+  async saveAs(suggestedName, text) {
+    const { save } = await import('@tauri-apps/plugin-dialog');
+    let path = await save({ defaultPath: suggestedName, filters: DIALOG_FILTERS });
+    if (!path) return null;
+    if (!/\.(pgn|txt)$/i.test(path)) path += '.pgn';
+    await invoke('write_pgn', { path, text });
+    return { name: baseName(path), handle: desktopFile(path) };
+  },
+};
+
+export const backend: FileBackend = isDesktop
+  ? desktopBackend
+  : typeof window !== 'undefined' && 'showOpenFilePicker' in window
     ? fsAccessBackend
     : fallbackBackend;
 

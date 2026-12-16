@@ -80,7 +80,13 @@ export function engineArrows(analysis: Analysis | null, fen: string): BoardShape
   analysis.lines.forEach((line, i) => {
     const sq = line.pv[0] && moveSquares(fen, line.pv[0]);
     if (sq && !out.some((s) => s.from === sq[0] && s.to === sq[1])) {
-      out.push({ from: sq[0], to: sq[1], brush: 'engine', opacity: i === 0 ? 0.8 : 0.35 });
+      out.push({
+        from: sq[0],
+        to: sq[1],
+        brush: 'engine',
+        dashed: true, // (the game's own moves are solid)
+        opacity: i === 0 ? 0.85 : 0.4,
+      });
     }
   });
   return out.toReversed(); // best on top

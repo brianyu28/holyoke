@@ -14,6 +14,8 @@ export interface BoardShape {
   opacity?: number;
   /** Line width in squares, default depends on the layer. */
   width?: number;
+  /** Draw the arrow's line dashed (its head stays solid). */
+  dashed?: boolean;
 }
 
 export interface BoardTheme {

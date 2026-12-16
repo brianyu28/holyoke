@@ -31,6 +31,20 @@ function write(f: FileState): Promise<void> {
   return writing;
 }
 
+/** Drop a pending write of the open file (it's being discarded). */
+export function cancelAutosave() {
+  if (timer) clearTimeout(timer);
+  timer = null;
+}
+
+/** Change the library after any writes in progress, so a late write can't undo the change. */
+export function afterWrites(change: () => Promise<void>): Promise<void> {
+  writing = writing
+    .then(change)
+    .catch((e: unknown) => console.error('Couldn’t update the library', e));
+  return writing;
+}
+
 /** Write the open file to the library now. */
 export function flushAutosave(): Promise<void> {
   if (timer) clearTimeout(timer);

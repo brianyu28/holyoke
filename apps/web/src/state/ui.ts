@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Brush } from '@holyoke/board';
 import type { NodeId } from '@holyoke/core';
 import { cleanLayout } from './layout';
+import { useFile } from './file';
 import { useSettings } from './settings';
 
 interface UiState {
@@ -28,9 +29,13 @@ interface UiState {
   /** Editing the panel's tabs and views in place. */
   customizing: boolean;
   setCustomizing: (on: boolean) => void;
-  dialog: 'paste' | 'library' | 'import' | 'setup' | 'merge' | 'recent' | null;
+  dialog: 'paste' | 'library' | 'online' | 'setup' | 'merge' | null;
   setDialog: (dialog: UiState['dialog']) => void;
+  /** Asking whether to save the open file before leaving it (see files/actions.ts). */
+  savePrompt: { name: string; resolve: (choice: SaveChoice) => void } | null;
 }
+
+export type SaveChoice = 'save' | 'discard' | 'cancel';
 
 export const useUi = create<UiState>()((set) => ({
   collapsed: new Set(),
@@ -57,7 +62,22 @@ export const useUi = create<UiState>()((set) => ({
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   dialog: null,
   setDialog: (dialog) => set({ dialog }),
+  savePrompt: null,
 }));
+
+/** Ask whether to save the open file's changes. */
+export const askToSave = (name: string) =>
+  new Promise<SaveChoice>((resolve) =>
+    useUi.setState({
+      savePrompt: {
+        name,
+        resolve: (choice) => {
+          useUi.setState({ savePrompt: null });
+          resolve(choice);
+        },
+      },
+    }),
+  );
 
 /** Focus the comment editor (it registers itself under this id). */
 export const COMMENT_EDITOR_ID = 'holyoke-comment-editor';
@@ -74,3 +94,8 @@ export function focusCommentEditor() {
   }
   requestAnimationFrame(() => document.getElementById(COMMENT_EDITOR_ID)?.focus());
 }
+
+// Another file: start on the first tab, not wherever the last file was left.
+useFile.subscribe((f, prev) => {
+  if (f.id !== prev.id) useUi.getState().setPanelTab(0);
+});

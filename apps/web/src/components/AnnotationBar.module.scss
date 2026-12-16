@@ -1,21 +1,66 @@
+// The comment box on top, a thin row of tools under it. Made taller (by the divider above it),
+// the comment box takes the extra room.
 .root {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  height: 100%;
   padding-top: var(--mantine-spacing-xs);
+  padding-bottom: 2px;
+
+  :global([data-density='compact']) & {
+    gap: 2px;
+    padding-top: 4px;
+    padding-bottom: 0;
+  }
+}
+
+.comment {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.commentWrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.commentInput {
+  font-size: var(--mantine-font-size-sm);
+  // fills the view when it's been made taller (autosize sets the height otherwise)
+  min-height: 100% !important;
+  flex: 1 1 auto;
+
+  :global([data-density='compact']) & {
+    padding-block: 4px;
+  }
 }
 
 .toolbar {
-  row-gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
 }
 
-.nag {
-  min-width: 32px;
-  height: 30px;
+.spacer {
+  flex: 1;
+}
+
+// small buttons in the toolbar: the annotation (shows the current one) and the drawing color
+.tool {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 24px;
   padding: 0 6px;
   border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
   font-weight: 700;
-  text-align: center;
   color: var(--mantine-color-dimmed);
 
   &:hover:not(:disabled) {
@@ -28,70 +73,79 @@
     cursor: default;
   }
 
-  &[aria-pressed='true'] {
+  &[data-set] {
+    color: var(--mantine-color-text);
+  }
+
+  :global([data-density='compact']) & {
+    height: 20px;
+  }
+}
+
+.popover {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+}
+
+.nags {
+  display: flex;
+  gap: 2px;
+}
+
+.nag {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: var(--mantine-radius-sm);
+  font-weight: 700;
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+
+  &:hover {
     background: var(--mantine-color-default-hover);
     color: var(--mantine-color-text);
   }
 
-  &[aria-pressed='true'][data-nag='1'] {
+  &[aria-pressed='true'] {
+    background: var(--mantine-color-default-hover);
+    color: var(--mantine-color-text);
+  }
+}
+
+// move-quality colors (lichess palette, as in the move list), on the chosen one
+.nag[aria-pressed='true'],
+.tool[data-set] {
+  &[data-nag='1'] {
     color: #22ac38;
   }
-  &[aria-pressed='true'][data-nag='2'] {
+  &[data-nag='2'] {
     color: #e69f00;
   }
-  &[aria-pressed='true'][data-nag='3'] {
+  &[data-nag='3'] {
     color: #168226;
   }
-  &[aria-pressed='true'][data-nag='4'] {
+  &[data-nag='4'] {
     color: #df5353;
   }
-  &[aria-pressed='true'][data-nag='5'] {
+  &[data-nag='5'] {
     color: #ea45d8;
   }
-  &[aria-pressed='true'][data-nag='6'] {
+  &[data-nag='6'] {
     color: #56b4e9;
   }
-}
-
-.glyph {
-  display: inline-block;
-  min-width: 1.6em;
-  font-weight: 700;
-}
-
-.spacer {
-  flex: 1;
 }
 
 .brush {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: 2px solid transparent;
   border-radius: 50%;
 
   &[data-active] {
     border-color: var(--mantine-color-text);
-  }
-}
-
-.comment textarea {
-  font-size: var(--mantine-font-size-sm);
-}
-
-@media (max-width: 30em) {
-  .toolbar {
-    gap: 2px;
-  }
-
-  .nag {
-    min-width: 26px;
-    padding: 0 3px;
-  }
-
-  .brush {
-    width: 22px;
-    height: 22px;
   }
 }

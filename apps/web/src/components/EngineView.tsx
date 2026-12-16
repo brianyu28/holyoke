@@ -23,6 +23,7 @@ export function EngineView() {
   const message = useEngine((s) => s.message);
   const name = useEngine((s) => s.engineName);
   const threads = useEngine((s) => s.threads);
+  const kind = useEngine((s) => s.kind);
   const infinite = useSettings((s) => s.engineInfinite);
   const lines = useSettings((s) => s.engineLines);
   const arrows = useSettings((s) => s.engineArrows);
@@ -64,7 +65,6 @@ export function EngineView() {
               {message ?? progress}
             </span>
           )}
-          {!enabled && <span className={styles.progress}>Space to turn on</span>}
         </span>
         {enabled && (
           <>
@@ -117,16 +117,19 @@ export function EngineView() {
                 >
                   Best-move arrows
                 </Menu.Item>
-                <Menu.Label>
-                  {threads > 1 ? `${threads} threads` : 'Single-threaded'} · Stockfish 19 lite
-                </Menu.Label>
+                <Menu.Label>{engineDescription(kind, threads)}</Menu.Label>
               </Menu.Dropdown>
             </Menu>
           </>
         )}
       </div>
-      {enabled && analysis && analysis.fen === fen && (
-        <Lines analysis={analysis} fen={fen} at={currentId} />
+      {enabled && (
+        <Lines
+          analysis={analysis?.fen === fen ? analysis : null}
+          count={lines}
+          fen={fen}
+          at={currentId}
+        />
       )}
     </div>
   );
@@ -134,20 +137,38 @@ export function EngineView() {
 
 /**
  * The engine's lines. While the mouse is over them they hold still, so a move can be clicked
- * without the line changing under the pointer.
+ * without the line changing under the pointer. There's always room for `count` lines, each
+ * the same height, so stepping through moves doesn't shift what's below while the engine
+ * starts on the new position.
  */
-function Lines({ analysis, fen, at }: { analysis: Analysis; fen: string; at: NodeId }) {
+function Lines({
+  analysis,
+  count,
+  fen,
+  at,
+}: {
+  analysis: Analysis | null;
+  count: number;
+  fen: string;
+  at: NodeId;
+}) {
   const [frozen, setFrozen] = useState<Analysis | null>(null);
-  const shown = frozen?.fen === fen ? frozen : analysis;
+  // (not once there are more lines than when it froze, e.g. after asking for more)
+  const shown =
+    frozen?.fen === fen && frozen.lines.length >= (analysis?.lines.length ?? 0) ? frozen : analysis;
+  const lines = shown?.lines ?? [];
   return (
     <ol
       className={styles.lines}
       aria-label="Engine lines"
-      onPointerEnter={(e) => e.pointerType === 'mouse' && setFrozen(analysis)}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && analysis && setFrozen(analysis)}
       onPointerLeave={() => setFrozen(null)}
     >
-      {shown.lines.map((l) => (
+      {lines.map((l) => (
         <PvLine key={l.multipv} line={l} fen={fen} at={at} />
+      ))}
+      {Array.from({ length: Math.max(0, count - lines.length) }, (_, i) => (
+        <li key={`empty-${i}`} className={styles.line} aria-hidden />
       ))}
     </ol>
   );
@@ -217,4 +238,9 @@ function toEvaluation(l: EngineLine) {
   return l.score.mate !== undefined
     ? { mate: l.score.mate, depth: l.depth }
     : { pawns: l.score.cp / 100, depth: l.depth };
+}
+
+function engineDescription(kind: string | null, threads: number) {
+  const t = threads > 1 ? `${threads} threads` : 'one thread';
+  return kind === 'native' ? `Native engine · ${t}` : `WebAssembly (lite) · ${t}`;
 }

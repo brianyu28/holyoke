@@ -1,0 +1,12 @@
+// The web app on Cloudflare Workers: static files only (apps/web/dist, with its _headers).
+// Cloudflare's Git integration builds and deploys it on every push to main.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "holyoke",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "not_found_handling": "single-page-application",
+  },
+  "routes": [{ "pattern": "chess.brianyu.me", "custom_domain": true }],
+}

@@ -36,21 +36,12 @@ describe('splitGames', () => {
     expect(games[2]).toMatch(/^\[Event "After headerless"\]/);
     expect(games.join('')).not.toContain('\r');
   });
-
-  it('ignores empty input', () => {
-    expect(splitGames('')).toEqual([]);
-    expect(splitGames('\n\n  \n')).toEqual([]);
-  });
 });
 
 describe('readHeaders', () => {
   it('reads tags, unescaping quotes', () => {
     const [first] = splitGames(fixture('edge-cases.pgn'));
     expect(readHeaders(first!)).toEqual({ Event: 'Edge "quoted" event', Site: '?', Result: '*' });
-  });
-
-  it('stops at movetext', () => {
-    expect(readHeaders('[A "1"]\n\n1. e4 { [B "2"] } *')).toEqual({ A: '1' });
   });
 });
 

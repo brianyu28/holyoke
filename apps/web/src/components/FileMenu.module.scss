@@ -50,3 +50,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.sub {
+  width: 250px;
+  max-width: calc(100vw - 16px);
+}

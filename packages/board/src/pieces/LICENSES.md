@@ -9,5 +9,3 @@ whose `COPYING.md` lists their authors and licenses:
 | merida   | Armando Hernandez Marroquin                                       | GPLv2+     |
 | chessnut | [Alexis Luengas](https://github.com/LexLuengas/chessnut-pieces)   | Apache 2.0 |
 | mpchess  | [Maxime Chupin](https://github.com/chupinmaxime)                  | GPLv3+     |
-
-Only sets whose licenses allow redistribution in a GPL-3.0 app are included.

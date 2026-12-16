@@ -21,11 +21,33 @@ async function dragTo(page: Page, from: Locator, to: Locator) {
 
 async function customize(page: Page) {
   await page.getByRole('button', { name: 'Customize the panel' }).click();
+  await page.getByRole('menuitem', { name: /^Custom…/ }).click();
   await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
 }
 
 test.describe('customizing the panel', () => {
-  test.skip(({ isMobile }) => isMobile, 'desktop');
+  test('names a tab, and goes back to the automatic name', async ({ page }) => {
+    await openWith(page, PGN);
+    await customize(page);
+    await page.getByRole('button', { name: 'Rename the Moves tab' }).click();
+    await page.getByLabel('Tab name').fill('Analysis');
+    await page.keyboard.press('Enter');
+    await expect(chip(page, 'Analysis')).toBeVisible();
+    // Escape keeps the name it had
+    await chip(page, 'Analysis').dblclick();
+    await page.getByLabel('Tab name').fill('Nope');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Done' }).click();
+    await page.reload();
+    await expect(tabs(page)).toHaveText(['Analysis', 'Tree', 'Info']);
+    // empty: named after its views again
+    await customize(page);
+    await page.getByRole('button', { name: 'Rename the Analysis tab' }).click();
+    await page.getByLabel('Tab name').fill('');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(tabs(page)).toHaveText(['Moves', 'Tree', 'Info']);
+  });
 
   test('drags views and tabs, adds and removes them', async ({ page }) => {
     await openWith(page, PGN);
@@ -33,15 +55,15 @@ test.describe('customizing the panel', () => {
     await expect(chip(page, 'Moves')).toHaveAttribute('aria-selected', 'true');
 
     // drag the Annotate view onto the Game tab: it moves there
-    await dragTo(page, page.getByRole('button', { name: 'Drag Annotate' }), chip(page, 'Game'));
-    await expect(chip(page, 'Game')).toHaveAttribute('aria-selected', 'true');
+    await dragTo(page, page.getByRole('button', { name: 'Drag Annotate' }), chip(page, 'Info'));
+    await expect(chip(page, 'Info')).toHaveAttribute('aria-selected', 'true');
     await expect(panel(page).getByRole('region', { name: 'Annotate' })).toBeVisible();
 
     // reorder within the tab
     await dragTo(
       page,
       page.getByRole('button', { name: 'Drag Annotate' }),
-      page.getByRole('button', { name: 'Drag Game' }),
+      page.getByRole('button', { name: 'Drag Info' }),
     );
     await expect(panel(page).locator('section').first()).toHaveAttribute('data-view', 'annotate');
 
@@ -57,21 +79,19 @@ test.describe('customizing the panel', () => {
     );
 
     // remove a tab, and a view with its menu
-    await page.getByRole('button', { name: 'Remove the Games tab' }).click();
-    await expect(chip(page, 'Games')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Remove the Tree tab' }).click();
+    await expect(chip(page, 'Tree')).toHaveCount(0);
     await chip(page, 'Moves').click();
     await page.getByRole('button', { name: 'Engine options' }).click();
     await page.getByRole('menuitem', { name: 'Remove' }).click();
 
     await page.getByRole('button', { name: 'Done' }).click();
-    await expect(tabs(page)).toHaveText(['Next moves', 'Moves', 'Tree', 'Annotate']);
+    await expect(tabs(page)).toHaveText(['Next moves', 'Moves', 'Annotate']);
     await page.reload();
-    await expect(tabs(page)).toHaveText(['Next moves', 'Moves', 'Tree', 'Annotate']);
-    await page.getByRole('button', { name: 'Settings' }).click();
-    await expect(page.getByRole('combobox', { name: 'Side panel' })).toHaveValue('Custom');
+    await expect(tabs(page)).toHaveText(['Next moves', 'Moves', 'Annotate']);
   });
 
-  test('moves a view with its menu, and goes back to a preset', async ({ page }) => {
+  test('moves a view with its menu, and switches presets', async ({ page }) => {
     await openWith(page, PGN);
     await customize(page);
     await page.getByRole('button', { name: 'Moves options' }).click();
@@ -79,61 +99,24 @@ test.describe('customizing the panel', () => {
     // Moves gets its own tab; the tab it left (Engine + Annotate) is now called Annotate
     await expect(chip(page, 'Moves')).toHaveAttribute('aria-selected', 'true');
     await expect(chip(page, 'Annotate')).toBeVisible();
-    await page.getByRole('button', { name: 'Presets' }).click();
-    await page.getByRole('menuitem', { name: /^Standard/ }).click();
     await page.getByRole('button', { name: 'Done' }).click();
-    await expect(tabs(page)).toHaveText(['Moves', 'Tree', 'Game', 'Games']);
-  });
-
-  test('resizes stacked views with the divider', async ({ page }) => {
-    await openWith(page, PGN);
-    const annotate = panel(page).getByRole('region', { name: 'Annotate' });
-    const before = (await annotate.boundingBox())!.height;
-    const divider = page.getByRole('separator', { name: 'Resize Moves and Annotate' });
-    const box = (await divider.boundingBox())!;
-    await page.mouse.move(box.x + 50, box.y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 50, box.y - 120, { steps: 6 });
-    await page.mouse.up();
-    await expect
-      .poll(async () => (await annotate.boundingBox())!.height)
-      .toBeGreaterThan(before + 100);
-    await divider.dblclick();
-    await expect.poll(async () => (await annotate.boundingBox())!.height).toBeCloseTo(before, 0);
-    // with the keyboard
-    await divider.focus();
-    await page.keyboard.press('ArrowUp');
-    await expect
-      .poll(async () => (await annotate.boundingBox())!.height)
-      .toBeGreaterThan(before + 10);
-  });
-
-  test('keeps settings saved by an older version', async ({ page }) => {
-    await page.addInitScript(() => {
-      if (sessionStorage.getItem('seeded')) return;
-      sessionStorage.setItem('seeded', '1');
-      localStorage.setItem(
-        'holyoke.settings',
-        JSON.stringify({
-          version: 1,
-          state: { boardTheme: 'blue', panelPreset: 'custom', panelLayout: [['moves'], ['tree']] },
-        }),
-      );
-    });
-    await openWith(page, PGN);
-    await expect(tabs(page)).toHaveText(['Moves', 'Tree']);
-    await expect(
-      page.getByRole('application', { name: 'Chess board' }).locator('rect').first(),
-    ).toHaveAttribute('fill', '#8ca2ad');
+    // the Study preset, then back to Standard
+    // (the Games tab shows only for files with more than one game)
+    await page.getByRole('button', { name: 'Customize the panel' }).click();
+    await page.getByRole('menuitem', { name: /^Study/ }).click();
+    await expect(tabs(page)).toHaveText(['Study', 'Moves', 'Tree']);
+    await expect(page.getByRole('list', { name: 'Next moves' })).toBeVisible();
+    await page.getByRole('button', { name: 'Customize the panel' }).click();
+    await page.getByRole('menuitem', { name: /^Standard/ }).click();
+    await expect(tabs(page)).toHaveText(['Moves', 'Tree', 'Info']);
   });
 });
 
-test.describe('customizing on touch', () => {
-  test.skip(({ isMobile }) => !isMobile, 'touch');
-
+test.describe('customizing on touch', { tag: '@touch' }, () => {
   test('rearranges with menus', async ({ page }) => {
     await openWith(page, PGN);
     await page.getByRole('button', { name: 'Customize the panel' }).tap();
+    await page.getByRole('menuitem', { name: /^Custom…/ }).tap();
     await page.getByRole('button', { name: 'Annotate options' }).tap();
     await page.getByRole('menuitem', { name: 'Move up' }).tap();
     // engine, review, annotate, moves

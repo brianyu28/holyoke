@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The desktop app icon: the web icon's rook (apps/web/public/icon.svg) on a rounded tile
+       with the margin and shadow macOS expects. -->
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <rect x="100" y="90" width="824" height="824" rx="185" fill="#d6c4a5" filter="url(#shadow)"/>
+  <g transform="translate(82.6 44.8) scale(0.3356)">
+  <g fill="#fff" stroke="#000" stroke-width="85" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M511.5 2065H2047.5V2235H511.5Z"/>
+    <path d="M682 1837H1877V2065H682Z"/>
+    <path stroke="none" d="M625.5 813L796 962.5V1700L712 1837H1847L1763 1700V962.5L1933.5 813Z"/>
+    <path fill="none" d="M625.5 813L796 962.5V1700L712 1837M1933.5 813L1763 962.5V1700L1847 1837"/>
+    <path d="M625.5 528.5H853V642H1137.5V528.5H1421.5V642H1706.5V528.5H1933.5V813H625.5Z"/>
+    <path fill="none" stroke-width="41" stroke-linecap="butt" d="M796 962.5H1763M796 1673.5H1763"/>
+  </g>
+  </g>
+</svg>

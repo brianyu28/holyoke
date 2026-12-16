@@ -10,5 +10,16 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."
+  },
+  "peerDependencies": {
+    "@tauri-apps/plugin-shell": "^2"
+  },
+  "peerDependenciesMeta": {
+    "@tauri-apps/plugin-shell": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tauri-apps/plugin-shell": "^2.6.0"
   }
 }

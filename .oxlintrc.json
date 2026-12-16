@@ -28,9 +28,9 @@
     "no-underscore-dangle": [
       "warn",
       {
-        "allow": ["__holyoke", "__written"]
+        "allow": ["__holyoke", "__written", "__fakeTauri"]
       }
     ]
   },
-  "ignorePatterns": ["**/dist/**", "local/**", "**/*.d.ts"]
+  "ignorePatterns": ["**/dist/**", "local/**", "**/*.d.ts", "apps/desktop/src-tauri/**"]
 }

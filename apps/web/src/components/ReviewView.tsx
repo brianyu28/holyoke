@@ -9,7 +9,12 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core';
-import { IconAdjustmentsHorizontal, IconChartLine, IconDeviceFloppy } from '@tabler/icons-react';
+import {
+  IconAdjustmentsHorizontal,
+  IconChartLine,
+  IconDeviceFloppy,
+  IconX,
+} from '@tabler/icons-react';
 import { formatScore } from '@holyoke/engine';
 import { getHeader, moveNumber, nagGlyph, type NodeId } from '@holyoke/core';
 import { actions } from '../state/actions';
@@ -20,6 +25,7 @@ import {
   JUDGMENT_NAG,
   lookupIn,
   reviewIds,
+  reviewKey,
   reviewLine,
   useReview,
   type Judgment,
@@ -30,12 +36,14 @@ import {
 import {
   analyzeLine,
   cancelAnalysis,
+  clearReview,
   refineDepth,
   refineTodo,
   scanDepth,
   scanTodo,
 } from '../state/reviewRunner';
 import { useEvals, type PositionEval } from '../state/evals';
+import { useFile } from '../state/file';
 import { useSettings, type ReviewDepth } from '../state/settings';
 import { EvalGraph, type GraphPoint } from './EvalGraph';
 import styles from './ReviewView.module.scss';
@@ -71,7 +79,9 @@ export function ReviewView() {
   const lookup = useMemo(() => lookupIn(evals), [evals]);
   const review = useMemo(() => reviewLine(doc, ids, lookup), [doc, ids, lookup]);
   const complete = review.known === review.total;
-  const started = review.known > 1;
+  const key = useFile(reviewKey);
+  const requested = useReview((s) => s.requested.has(key));
+  const started = requested && review.known > 1;
   // left to do at the chosen depth (e.g. after switching to Deep, or stopping)
   const pending = useMemo(
     () => (running ? 0 : scanTodo(doc, ids).length + (refine ? refineTodo(doc, ids).length : 0)),
@@ -96,7 +106,23 @@ export function ReviewView() {
     ];
   }, [doc, ids, review, lookup]);
 
-  if (ids.length === 0) return <p className={styles.empty}>No moves to review yet.</p>;
+  // Not analyzed yet: just a button, which opens up into the review as it runs.
+  if (!requested) {
+    return (
+      <div className={styles.collapsed}>
+        <Button
+          size="compact-sm"
+          variant="subtle"
+          color="gray"
+          leftSection={<IconChartLine size={16} />}
+          disabled={ids.length === 0}
+          onClick={() => void analyzeLine(doc, ids)}
+        >
+          Analyze this game
+        </Button>
+      </div>
+    );
+  }
   const current = Math.max(0, ids.indexOf(currentId) + 1);
 
   return (
@@ -125,11 +151,10 @@ export function ReviewView() {
             {pending > 0 && (
               <Button
                 size="compact-xs"
-                variant={started ? 'default' : 'filled'}
-                color={started ? undefined : 'dark'}
+                variant="default"
                 onClick={() => void analyzeLine(doc, ids)}
               >
-                {started ? 'Continue' : 'Analyze game'}
+                Continue
               </Button>
             )}
             {complete && pending === 0 && (
@@ -150,6 +175,17 @@ export function ReviewView() {
           </>
         )}
         <DepthMenu />
+        <Tooltip label="Clear the review" openDelay={400}>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            aria-label="Clear the review"
+            onClick={clearReview}
+          >
+            <IconX size={14} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
 
       {started ? (
@@ -176,13 +212,7 @@ export function ReviewView() {
           />
           <Verdict review={review} currentId={currentId} />
         </>
-      ) : (
-        !running && (
-          <Text size="xs" c="dimmed" className={styles.hint}>
-            Stockfish evaluates every move to find inaccuracies, mistakes and blunders.
-          </Text>
-        )
-      )}
+      ) : null}
     </div>
   );
 }

@@ -12,7 +12,6 @@ import {
 } from './layout';
 
 /** What happens when a played move differs from the moves already in the game. */
-export type MoveEntryMode = 'variation' | 'ask';
 
 export type Density = 'comfortable' | 'compact';
 export type ReviewDepth = 'fast' | 'normal' | 'deep';
@@ -25,7 +24,6 @@ export interface Settings {
   /** Arrows for the moves that follow the current position (main line and variations). */
   variationArrows: boolean;
   animation: boolean;
-  moveEntry: MoveEntryMode;
   density: Density;
   treeDirection: TreeDirection;
   treeLayout: TreeLayoutMode;
@@ -57,7 +55,6 @@ export const DEFAULT_SETTINGS: Settings = {
   coordinates: true,
   variationArrows: true,
   animation: true,
-  moveEntry: 'variation',
   density: 'comfortable',
   treeDirection: 'horizontal',
   treeLayout: 'clear',
@@ -97,7 +94,9 @@ export const useSettings = create<SettingsStore>()(
         s.accounts = { ...current.accounts, ...s.accounts, ...importedAccounts(s.accounts) };
         // A preset's layout follows the preset when it changes (e.g. new views), but keeps
         // the user's resized views when it hasn't.
-        if (s.panelPreset !== 'custom' && LAYOUT_PRESETS[s.panelPreset]) {
+        // a preset that's gone (Tree): the layout stays, as the user's own
+        if (s.panelPreset !== 'custom' && !LAYOUT_PRESETS[s.panelPreset]) s.panelPreset = 'custom';
+        if (s.panelPreset !== 'custom') {
           const preset = presetLayout(s.panelPreset);
           if (!sameShape(preset, s.panelLayout)) s.panelLayout = preset;
         }

@@ -71,6 +71,10 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
+  // always two rows high (the most a line shows), so lines coming and going don't move
+  // anything below
+  box-sizing: content-box;
+  height: 3.2em;
   padding: 2px 0;
   font-size: var(--mantine-font-size-sm);
 

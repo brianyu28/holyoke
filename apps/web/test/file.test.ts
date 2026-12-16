@@ -177,7 +177,7 @@ describe('pasting', () => {
     expect(await openPasted('8/8/8/4k3/8/8/4P3/4K3 w - - 0 1')).toBe(true);
     expect(getHeader(game().doc, 'FEN')).toBe('8/8/8/4k3/8/8/4P3/4K3 w - - 0 1');
     expect(await openPasted('1. e4 e5 2. Nf3')).toBe(true);
-    expect(file().isNew).toBe(true);
+    expect(file()).toMatchObject({ isNew: true, modified: true }); // not saved anywhere yet
     expect(file().serialize()).toContain('2. Nf3');
     expect(await openPasted('hello there')).toBe(false);
   });

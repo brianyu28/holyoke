@@ -4,3 +4,6 @@ pnpm-lock.yaml
 **/*.pgn
 test-results/
 playwright-report/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/binaries/

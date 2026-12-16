@@ -17,7 +17,8 @@ import {
   type NodeId,
 } from '@holyoke/core';
 import type { Color } from '@holyoke/board';
-import type { MoveEntryMode } from './settings';
+/** A move that differs from the game: add it as a variation, or ask how (the board asks). */
+export type MoveEntryMode = 'variation' | 'ask';
 
 /** How to add a move that isn't in the game yet when the position already has moves. */
 export type MoveChoice = 'variation' | 'mainline' | 'overwrite';

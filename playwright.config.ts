@@ -24,10 +24,17 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
   ],
+  // Each test runs in one browser: Chrome, unless it's about touch (@touch: iPhone) or
+  // something Safari does differently (@safari: Safari too).
   projects: [
-    { name: 'chrome', use: { ...devices['Desktop Chrome'], ...chrome }, testIgnore: /pwa/ },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /pwa/ },
-    { name: 'iphone', use: { ...devices['iPhone 15'] }, testIgnore: /pwa/ },
+    {
+      name: 'chrome',
+      use: { ...devices['Desktop Chrome'], ...chrome },
+      testIgnore: /pwa/,
+      grepInvert: /@touch/,
+    },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /pwa/, grep: /@safari/ },
+    { name: 'iphone', use: { ...devices['iPhone 15'] }, testIgnore: /pwa/, grep: /@touch/ },
     {
       name: 'pwa',
       testMatch: /pwa\.spec/,

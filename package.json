@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "deploy:web": "pnpm --filter @holyoke/web build && wrangler deploy"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -25,6 +26,7 @@
     "oxlint": "^1.94.0",
     "prettier": "^3.10.1",
     "typescript": "~7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
   }
 }

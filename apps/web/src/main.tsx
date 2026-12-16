@@ -15,13 +15,15 @@ import { restoreSession } from './files/actions';
 import { startAutosave } from './files/autosave';
 import { handleLaunchedFiles } from './files/launch';
 import { startEngineScheduler } from './state/engine';
-import { SAMPLE_PGN } from './sample';
+import { startDesktop } from './desktopApp';
 
-// Reopen the file from last time (the sample game on first launch), then keep it autosaved.
-await restoreSession(() => useFile.getState().openText('Sample.pgn', SAMPLE_PGN, { isNew: true }));
+// Reopen the file from last time (else a new file, which shows the welcome screen), then keep
+// it autosaved.
+await restoreSession(() => useFile.getState().newFile());
 startAutosave();
 handleLaunchedFiles();
 startEngineScheduler();
+void startDesktop();
 
 if (import.meta.env.DEV) {
   // Test hook for the end-to-end tests (e2e/), dev builds only.

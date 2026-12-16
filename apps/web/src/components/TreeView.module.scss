@@ -21,6 +21,57 @@
   }
 }
 
+// the tree and its ruler, on top of each other
+.canvas {
+  display: grid;
+  width: max-content; // as wide as the tree, so the ruler can stick across all of it
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+// Move numbers, stuck to the top (or left) edge while the tree scrolls under them.
+.ruler {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  justify-self: start;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--mantine-color-body) 88%, transparent);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+
+  &:not([data-horizontal]) {
+    top: auto;
+    left: 0;
+    border-bottom: none;
+    border-right: 1px solid var(--mantine-color-default-border);
+  }
+
+  span {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 10px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--mantine-color-dimmed);
+    white-space: nowrap;
+
+    &[data-current] {
+      color: var(--mantine-color-text);
+      font-weight: 600;
+    }
+  }
+
+  &:not([data-horizontal]) span {
+    top: auto;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
 .tools {
   position: absolute;
   bottom: 14px;

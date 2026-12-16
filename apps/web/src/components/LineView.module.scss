@@ -52,3 +52,14 @@
   vertical-align: super;
   color: var(--mantine-color-orange-7);
 }
+
+// a move with a comment (like the tree's dot)
+.commentDot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 2px;
+  border-radius: 50%;
+  vertical-align: super;
+  background: var(--mantine-color-orange-6);
+}

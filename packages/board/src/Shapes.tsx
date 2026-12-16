@@ -68,7 +68,8 @@ export function Shapes({ shapes, orientation, idPrefix, width }: Props) {
             y2={y2 - (dy / len) * shorten}
             stroke={color}
             strokeWidth={w}
-            strokeLinecap="round"
+            strokeLinecap={s.dashed ? 'butt' : 'round'}
+            strokeDasharray={s.dashed ? `${w * 1.4} ${w * 0.9}` : undefined}
             opacity={opacity}
             markerEnd={`url(#${idPrefix}-${s.brush})`}
           />

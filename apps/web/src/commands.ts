@@ -1,3 +1,4 @@
+import { notifications } from '@mantine/notifications';
 import { extractLine, isMainline, writeGame } from '@holyoke/core';
 import { backend } from './files/backends';
 import { mergeFiles } from './files/merge';
@@ -5,9 +6,9 @@ import { newFile, openDialog, save, saveAs } from './files/actions';
 import { actions, canDemote } from './state/actions';
 import { useEngine } from './state/engine';
 import { useFile } from './state/file';
-import { forwardLine, gameStore } from './state/game';
-import { reviewIds, useReview } from './state/review';
-import { analyzeLine, showReview } from './state/reviewRunner';
+import { gameStore } from './state/game';
+import { useReview } from './state/review';
+import { startReview } from './state/reviewRunner';
 import {
   LAYOUT_PRESETS,
   cleanLayout,
@@ -18,6 +19,13 @@ import {
 import { useSettings } from './state/settings';
 import { focusCommentEditor, useUi } from './state/ui';
 import { mod } from './platform';
+import {
+  copyBoardImage,
+  imageExports,
+  openInLichess,
+  saveBoardImage,
+  shareBoardImage,
+} from './export';
 
 /** Something the command palette (⌘K) can do. */
 export interface Command {
@@ -31,10 +39,14 @@ export interface Command {
   run: () => void;
 }
 
-const copy = (text: string) => void navigator.clipboard?.writeText(text);
+const copy = (what: string, text: string) =>
+  void navigator.clipboard
+    ?.writeText(text)
+    .then(() => notifications.show({ message: `Copied ${what}`, autoClose: 1500 }));
 
 /** Every command, with whether it applies right now. Built when the palette opens. */
 export function allCommands(): Command[] {
+  const images = imageExports();
   const g = gameStore.getState();
   const f = useFile.getState();
   const s = useSettings.getState();
@@ -49,14 +61,20 @@ export function allCommands(): Command[] {
   const list: Command[] = [
     // File
     {
-      id: 'review-recent',
+      id: 'online',
       group: 'File',
-      label: 'Review a recent game…',
-      keywords: ['lichess', 'chess.com', 'analysis', 'my games'],
-      run: () => ui.setDialog('recent'),
+      label: 'Lichess & Chess.com games…',
+      keywords: ['lichess', 'chess.com', 'review', 'recent', 'import', 'download', 'my games'],
+      run: () => ui.setDialog('online'),
     },
     { id: 'new', group: 'File', label: 'New file', run: () => void newFile() },
-    { id: 'open', group: 'File', label: 'Open…', keys: `${mod}O`, run: () => void openDialog() },
+    {
+      id: 'open',
+      group: 'File',
+      label: 'Open file…',
+      keys: `${mod}O`,
+      run: () => void openDialog(),
+    },
     {
       id: 'save',
       group: 'File',
@@ -77,13 +95,6 @@ export function allCommands(): Command[] {
       : []),
     { id: 'recent', group: 'File', label: 'Recent files…', run: () => ui.setDialog('library') },
     { id: 'paste', group: 'File', label: 'Paste PGN or FEN…', run: () => ui.setDialog('paste') },
-    {
-      id: 'import',
-      group: 'File',
-      label: 'Import games from Lichess or Chess.com…',
-      keywords: ['download', 'online'],
-      run: () => ui.setDialog('import'),
-    },
     {
       id: 'setup',
       group: 'File',
@@ -165,14 +176,36 @@ export function allCommands(): Command[] {
       disabled: node.shapes.length === 0,
       run: () => actions.clearShapes(currentId),
     },
-    { id: 'copyFen', group: 'Edit', label: 'Copy FEN', run: () => copy(node.fen) },
+    // Export
+    { id: 'copyFen', group: 'Export', label: 'Copy FEN', run: () => copy('FEN', node.fen) },
     {
       id: 'copyLine',
-      group: 'Edit',
+      group: 'Export',
       label: 'Copy line as PGN',
-      run: () => copy(writeGame(extractLine(doc, currentId))),
+      run: () => copy('the line as PGN', writeGame(extractLine(doc, currentId))),
     },
-    { id: 'copyGame', group: 'Edit', label: 'Copy game as PGN', run: () => copy(writeGame(doc)) },
+    {
+      id: 'copyGame',
+      group: 'Export',
+      label: 'Copy game as PGN',
+      run: () => copy('the game as PGN', writeGame(doc)),
+    },
+    ...(images.share
+      ? [{ id: 'shareImage', group: 'Export', label: 'Share board image…', run: shareBoardImage }]
+      : []),
+    ...(images.copy
+      ? [{ id: 'copyImage', group: 'Export', label: 'Copy board image', run: copyBoardImage }]
+      : []),
+    ...(images.save
+      ? [{ id: 'saveImage', group: 'Export', label: 'Save board image', run: saveBoardImage }]
+      : []),
+    {
+      id: 'lichess',
+      group: 'Export',
+      label: 'Open in Lichess analysis',
+      keywords: ['lichess', 'analysis', 'share'],
+      run: openInLichess,
+    },
 
     // Navigate
     { id: 'start', group: 'Navigate', label: 'Go to start', keys: 'Home', run: g.toStart },
@@ -227,20 +260,16 @@ export function allCommands(): Command[] {
     {
       id: 'review',
       group: 'Engine',
-      label: 'Analyze this game (game review)',
+      label: 'Analyze game (game review)',
       keywords: ['mistakes', 'blunders', 'accuracy', 'graph'],
       disabled: useReview.getState().running,
-      run: () => {
-        showReview();
-        void analyzeLine(doc, reviewIds(doc, currentId, forwardLine(doc, g.lastChild, currentId)));
-      },
+      run: startReview,
     },
     // Engine
     {
       id: 'engine',
       group: 'Engine',
       label: `${toggle(engine.enabled)} the engine`,
-      keys: 'Space',
       keywords: ['stockfish', 'analysis'],
       run: engine.toggle,
     },

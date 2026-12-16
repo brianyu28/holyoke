@@ -7,7 +7,8 @@ import styles from './LineView.module.scss';
 /**
  * The whole game along the current line, from the start: the moves played to reach the current
  * position (through any variations and sub-variations) and, faded, where → would go next.
- * Moves where other moves were possible are marked.
+ * Moves where other moves were possible are marked, and (with a dot, as in the tree) moves with
+ * a comment.
  */
 export function LineView() {
   const doc = useGame((s) => s.doc);
@@ -60,6 +61,7 @@ const LineMove = memo(function LineMove({
     if (here) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [here]);
   const nags = sortNags(node.nags).map(nagGlyph).join('');
+  const comment = node.comments[0] ?? node.startingComments[0];
   return (
     <UnstyledButton
       ref={ref}
@@ -72,6 +74,7 @@ const LineMove = memo(function LineMove({
       {(first || isWhiteMove(node)) && <span className={styles.number}>{moveNumber(node)}</span>}
       {node.san}
       {nags}
+      {comment && <span className={styles.commentDot} title={comment} aria-label="Has a comment" />}
       {others > 0 && (
         <span
           className={styles.branch}

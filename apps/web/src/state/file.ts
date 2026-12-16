@@ -12,6 +12,7 @@ import {
 } from '@holyoke/core';
 import { gameStore, type GameSession } from './game';
 import { newFileId } from '../files/library';
+import type { FileRef } from '../files/backends';
 
 /**
  * The open file: its games (parsed lazily), which one is shown, and where it lives. The shown
@@ -24,7 +25,7 @@ export interface FileState {
   games: readonly GameEntry[];
   activeIndex: number;
   /** For saving in place (File System Access). */
-  handle: FileSystemFileHandle | null;
+  handle: FileRef | null;
   /** Edited since last saved to disk. */
   modified: boolean;
   /** Never saved to disk. */
@@ -37,7 +38,7 @@ export interface FileState {
 
 export interface OpenOptions {
   id?: string;
-  handle?: FileSystemFileHandle | null;
+  handle?: FileRef | null;
   modified?: boolean;
   isNew?: boolean;
   activeIndex?: number;
@@ -59,7 +60,7 @@ interface FileActions {
   /** The file's PGN text. */
   serialize: () => string;
   /** Record a save to disk. */
-  markSaved: (name: string, handle: FileSystemFileHandle | null) => void;
+  markSaved: (name: string, handle: FileRef | null) => void;
 }
 
 export type FileStore = FileState & FileActions;

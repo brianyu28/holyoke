@@ -2,6 +2,13 @@
   padding: 4px 0 6px;
 }
 
+.collapsed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
 .empty,
 .hint {
   margin: 0;

@@ -14,20 +14,24 @@ async function turnOn(page: Page) {
   await expect(page.getByRole('switch', { name: 'Engine' }).first()).toBeChecked();
 }
 
-test('analyses, finds a mate, and adds its line to the game', async ({ page }) => {
-  await openWith(page, MATE_IN_ONE);
-  await turnOn(page);
-  await expect(lines(page).first()).toContainText('#1', { timeout: 45_000 }); // (slow when other engine tests share the CPU);
-  await expect(lines(page).first()).toContainText('Ra8#');
-  await expect(page.getByRole('meter', { name: 'Evaluation #1' })).toBeVisible();
+test(
+  'analyses, finds a mate, and adds its line to the game',
+  { tag: '@safari' },
+  async ({ page }) => {
+    await openWith(page, MATE_IN_ONE);
+    await turnOn(page);
+    await expect(lines(page).first()).toContainText('#1', { timeout: 45_000 }); // (slow when other engine tests share the CPU);
+    await expect(lines(page).first()).toContainText('Ra8#');
+    await expect(page.getByRole('meter', { name: 'Evaluation #1' })).toBeVisible();
 
-  await lines(page).first().getByRole('button', { name: 'Ra8#' }).click();
-  await expect(currentMove(page)).toHaveText(/Ra8#/);
-  await expect(page.getByText('Checkmate')).toBeVisible();
-});
+    await lines(page).first().getByRole('button', { name: 'Ra8#' }).click();
+    await expect(currentMove(page)).toHaveText(/Ra8#/);
+    await expect(page.getByText('Checkmate')).toBeVisible();
+  },
+);
 
 test('runs multi-threaded where the page is cross-origin isolated', async ({ page }) => {
-  await openWith(page, '*');
+  await openWith(page, '1. e4 *');
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
   await turnOn(page);
   await expect(page.getByText(/^Depth \d+/)).toBeVisible({ timeout: 20_000 });
@@ -35,18 +39,15 @@ test('runs multi-threaded where the page is cross-origin isolated', async ({ pag
   await expect(page.getByText(/\d+ threads/)).toBeVisible();
 });
 
-test('shows more lines and saves the evaluation', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'covered on desktop');
+test('shows more lines and saves the evaluation', async ({ page }) => {
   await openWith(page, '1. e4 e5 *');
   await page.keyboard.press('End');
-  await page.keyboard.press(' ');
+  await page.getByRole('switch', { name: 'Engine' }).first().click({ force: true });
   await page.getByRole('button', { name: 'Engine options' }).click();
   await page.getByRole('menuitem', { name: '3 lines' }).click();
   await expect(lines(page)).toHaveCount(3, { timeout: 20_000 });
   await page.getByRole('button', { name: 'Save evaluation' }).click();
   expect(await page.evaluate(() => window.__holyoke!.pgn())).toMatch(/\[%eval -?[\d.]+,\d+\]/);
-  // (Space on a focused button presses it, so move focus off the Save button first)
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press(' ');
+  await page.getByRole('switch', { name: 'Engine' }).first().click({ force: true });
   await expect(page.getByRole('list', { name: 'Engine lines' })).toHaveCount(0);
 });

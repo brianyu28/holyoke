@@ -20,7 +20,7 @@ export const VIEW_LABELS: Record<ViewId, string> = {
   next: 'Next moves',
   tree: 'Tree',
   annotate: 'Annotate',
-  game: 'Game',
+  game: 'Info',
   games: 'Games',
 };
 
@@ -54,48 +54,48 @@ export interface PanelView {
 /** A tab: a stack of views, top to bottom. */
 export interface PanelTab {
   id: string;
+  /** Its name, if given one (else it's named after its views: see `tabLabel`). */
+  name?: string;
   views: PanelView[];
 }
+
+export const TAB_NAME_MAX = 24;
 
 export type PanelLayout = PanelTab[];
 
 const PRESETS = {
   standard: {
     label: 'Standard',
-    description: 'Move list, with the tree in its own tab',
+    description: 'The move list, with the tree in a tab of its own',
     tabs: [
       ['engine', 'review', 'moves', 'annotate'],
-      ['engine', 'tree', 'annotate'],
+      ['engine', 'tree', 'next', 'annotate'],
       ['game'],
-      ['games'],
     ],
   },
   study: {
     label: 'Study',
-    description: 'The current line and the moves from here, above the move list',
+    description: 'The moves from here and the current line, for opening files',
     tabs: [
-      ['engine', 'review', 'line', 'next', 'moves', 'annotate'],
-      ['engine', 'tree', 'annotate'],
-      ['game'],
-      ['games'],
-    ],
-  },
-  tree: {
-    label: 'Tree',
-    description: 'The tree first, with the next moves under it',
-    tabs: [
-      ['engine', 'review', 'tree', 'next', 'annotate'],
+      { name: 'Study', views: ['engine', 'next', 'line', 'annotate'] },
       ['engine', 'moves', 'annotate'],
-      ['game'],
-      ['games'],
+      ['engine', 'tree', 'next', 'annotate'],
     ],
   },
   database: {
     label: 'Database',
     description: 'For files with many games: the game list first',
-    tabs: [['games'], ['engine', 'review', 'moves', 'annotate'], ['game'], ['tree']],
+    tabs: [
+      ['games'],
+      ['engine', 'review', 'moves', 'annotate'],
+      ['engine', 'tree', 'next'],
+      ['game'],
+    ],
   },
-} satisfies Record<string, { label: string; description: string; tabs: ViewId[][] }>;
+} satisfies Record<
+  string,
+  { label: string; description: string; tabs: (ViewId[] | { name: string; views: ViewId[] })[] }
+>;
 
 export type LayoutPreset = keyof typeof PRESETS;
 export const LAYOUT_PRESETS: Readonly<
@@ -103,16 +103,19 @@ export const LAYOUT_PRESETS: Readonly<
 > = PRESETS;
 
 export function presetLayout(preset: LayoutPreset): PanelLayout {
-  return PRESETS[preset].tabs.map((views, i) => ({
-    id: `${preset}-${i}`,
-    views: views.map((view) => ({ view })),
-  }));
+  return PRESETS[preset].tabs.map((tab: ViewId[] | { name: string; views: ViewId[] }, i) => {
+    const views = (Array.isArray(tab) ? tab : tab.views).map((view) => ({ view }));
+    const id = `${preset}-${i}`;
+    return Array.isArray(tab) ? { id, views } : { id, name: tab.name, views };
+  });
 }
 
-/** Same tabs and views (ignoring sizes and ids)? */
-export const sameShape = (a: PanelLayout, b: PanelLayout) =>
-  JSON.stringify(a.map((t) => t.views.map((v) => v.view))) ===
-  JSON.stringify(b.map((t) => t.views.map((v) => v.view)));
+/** Same tabs, names and views (ignoring sizes and ids)? */
+export const sameShape = (a: PanelLayout, b: PanelLayout) => {
+  const shape = (l: PanelLayout) =>
+    JSON.stringify(l.map((t) => [t.name, t.views.map((v) => v.view)]));
+  return shape(a) === shape(b);
+};
 
 let nextId = 0;
 export const newTabId = () => `tab-${Date.now().toString(36)}-${nextId++}`;
@@ -145,16 +148,30 @@ export function cleanLayout(input: unknown): PanelLayout {
     let id = !Array.isArray(tab) && typeof tab.id === 'string' ? tab.id : '';
     if (!id || ids.has(id)) id = newTabId();
     ids.add(id);
-    out.push({ id, views });
+    const name =
+      !Array.isArray(tab) && typeof tab.name === 'string'
+        ? tab.name.trim().slice(0, TAB_NAME_MAX)
+        : '';
+    out.push(name ? { id, name, views } : { id, views });
   }
   return out.length ? out : presetLayout('standard');
 }
 
-/** The tab's name: its first view's label (the engine and review don't count: they sit on top). */
+/** The tab's name, if given one, else its first view's label (not the engine or review's, on top). */
 export const tabLabel = (tab: PanelTab) =>
+  tab.name ||
   VIEW_LABELS[
     (tab.views.find((v) => v.view !== 'engine' && v.view !== 'review') ?? tab.views[0]!).view
   ];
+
+/** Name a tab; an empty name goes back to naming it after its views. */
+export function renameTab(layout: PanelLayout, index: number, name: string): PanelLayout {
+  const t = layout[index];
+  if (!t) return layout;
+  const { name: _old, ...rest } = t;
+  const trimmed = name.trim().slice(0, TAB_NAME_MAX);
+  return layout.with(index, trimmed ? { ...rest, name: trimmed } : rest);
+}
 
 // Edits. Each returns a new layout.
 

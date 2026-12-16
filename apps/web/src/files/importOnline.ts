@@ -57,6 +57,7 @@ async function fromLichess(o: ImportOptions, username: string): Promise<string> 
     clocks: 'true',
     evals: 'true',
     opening: 'true',
+    pgnInJson: 'true', // (JSON, for `lastMoveAt`, which the PGN doesn't have)
   });
   if (o.since) q.set('since', String(o.since.getTime()));
   if (o.ratedOnly) q.set('rated', 'true');
@@ -64,19 +65,41 @@ async function fromLichess(o: ImportOptions, username: string): Promise<string> 
   const res = await get(
     `https://lichess.org/api/games/user/${encodeURIComponent(username)}?${q}`,
     o,
-    'application/x-chess-pgn',
+    'application/x-ndjson',
     'Lichess',
   );
-  // The games stream in; count them as they arrive.
+  // The games stream in, one JSON object per line; count them as they arrive.
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
-  let text = '';
+  const games: string[] = [];
+  let buffer = '';
+  const take = (line: string) => {
+    if (!line.trim()) return;
+    const g = JSON.parse(line) as { pgn?: string; lastMoveAt?: number };
+    if (g.pgn) games.push(withEnd(g.pgn.trim(), g.lastMoveAt));
+  };
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    text += value;
-    o.onProgress?.(text.match(/^\[Event /gm)?.length ?? 0);
+    buffer += value;
+    const lines = buffer.split('\n');
+    buffer = lines.pop()!;
+    lines.forEach(take);
+    o.onProgress?.(games.length);
   }
-  return text;
+  take(buffer);
+  return games.join('\n\n') + (games.length ? '\n' : '');
+}
+
+/**
+ * Add when the game ended (`lastMoveAt`, in ms) as chess.com's `EndDate`/`EndTime` (UTC),
+ * after the other headers. A game's own headers only say when it started.
+ */
+export function withEnd(pgn: string, lastMoveAt: number | undefined): string {
+  if (!lastMoveAt || /^\[EndDate /m.test(pgn)) return pgn;
+  const [date, time] = new Date(lastMoveAt).toISOString().split(/[T.]/);
+  const tags = `[EndDate "${date!.replaceAll('-', '.')}"]\n[EndTime "${time}"]`;
+  const m = /^(?:\s*\[[^\n]*\]\n)+/.exec(pgn);
+  return m ? pgn.slice(0, m[0].length) + tags + '\n' + pgn.slice(m[0].length) : `${tags}\n\n${pgn}`;
 }
 
 async function fromChessCom(o: ImportOptions, username: string): Promise<string> {

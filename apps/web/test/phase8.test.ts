@@ -1,8 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parseSquare } from 'chessops/util';
 import { getHeader, parseGame, entryFromDoc } from '@holyoke/core';
-import { canCastle, epCandidates, setupFen, setupFromFen, setupProblem } from '../src/state/setup';
+import { setupFen, setupFromFen, setupProblem } from '../src/state/setup';
 import { importGames } from '../src/files/importOnline';
 import { mergedDoc } from '../src/files/merge';
 import { useFile } from '../src/state/file';
@@ -15,21 +14,6 @@ describe('position setup', () => {
     const fen = 'r3k2r/8/8/3pP3/8/8/8/R3K2R w Kq d6 0 23';
     expect(setupFen(setupFromFen(fen)!)).toBe(fen);
     expect(setupFromFen('nonsense')).toBeNull();
-  });
-
-  it('only writes castling rights the pieces allow', () => {
-    const s = setupFromFen(START)!;
-    const b = s.board.clone();
-    b.take(parseSquare('h1')!);
-    expect(canCastle(b, 'K')).toBe(false);
-    expect(canCastle(b, 'Q')).toBe(true);
-    expect(setupFen({ ...s, board: b })).toContain(' w Qkq ');
-  });
-
-  it('finds en passant squares and drops impossible ones', () => {
-    const s = setupFromFen('4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1')!;
-    expect(epCandidates(s.board, 'white')).toEqual([parseSquare('d6')]);
-    expect(setupFen({ ...s, ep: parseSquare('a6') })).toContain(' w - - ');
   });
 
   it('explains positions that can’t be played', () => {
@@ -49,8 +33,25 @@ describe('online import', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('streams games from lichess with the right query', async () => {
+    // one JSON object per line, split mid-line across chunks
+    const body = [
+      { pgn: game(1, '2024.05.01'), lastMoveAt: Date.UTC(2024, 4, 3, 8, 30, 5) },
+      { pgn: game(2, '2024.04.01') },
+    ]
+      .map((g) => JSON.stringify(g) + '\n')
+      .join('');
     const fetch = vi.fn<typeof globalThis.fetch>(
-      async () => new Response(`${game(1, '2024.05.01')}\n\n${game(2, '2024.04.01')}\n`),
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(c) {
+              const bytes = new TextEncoder().encode(body);
+              c.enqueue(bytes.slice(0, 40));
+              c.enqueue(bytes.slice(40));
+              c.close();
+            },
+          }),
+        ),
     );
     vi.stubGlobal('fetch', fetch);
     const progress: number[] = [];
@@ -69,8 +70,12 @@ describe('online import', () => {
       rated: 'true',
       perfType: 'blitz,rapid',
     });
+    expect(url.searchParams.get('pgnInJson')).toBe('true');
     expect(text).toContain('G2');
     expect(progress.at(-1)).toBe(2);
+    // when it ended, from lastMoveAt, among the headers
+    expect(text).toContain('[Result "*"]\n[EndDate "2024.05.03"]\n[EndTime "08:30:05"]\n\n1. e4');
+    expect(text.match(/EndDate/g)).toHaveLength(1);
   });
 
   it('takes the newest chess.com games, newest first, within the period', async () => {

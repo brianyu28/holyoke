@@ -4,3 +4,4 @@ packages:
 allowBuilds:
   '@parcel/watcher': false
   esbuild: true
+  workerd: false # (only `wrangler dev` needs its binary; deploying doesn't)

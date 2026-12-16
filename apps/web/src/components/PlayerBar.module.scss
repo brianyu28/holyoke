@@ -1,0 +1,52 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--hk-player-height);
+  min-width: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.piece {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--mantine-color-dimmed);
+
+  &[data-color='white'] {
+    background: #fff;
+  }
+  &[data-color='black'] {
+    background: #333;
+  }
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.elo {
+  flex: none;
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+// the clock, at the right; the side to move's stands out
+.clock {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--mantine-radius-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+  background: var(--mantine-color-default-hover);
+
+  &[data-to-move] {
+    color: var(--mantine-color-text);
+    background: var(--mantine-color-default-border);
+  }
+}

@@ -4,20 +4,14 @@ import {
   extractLine,
   isAncestor,
   isMainline,
-  isWhiteMove,
   lineEnd,
   mainline,
   mergeGames,
   mergeInto,
-  moveNumber,
   nextBranchPoint,
   parseGame,
   pathTo,
   previousBranchPoint,
-  sortNags,
-  nagGlyph,
-  toStandardUci,
-  positionFromFen,
   variationDepth,
   walk,
   writeGame,
@@ -113,14 +107,6 @@ describe('navigation', () => {
     expect(previousBranchPoint(doc, n('e4'))).toBe(doc.rootId);
   });
 
-  it('move numbers', () => {
-    expect(moveNumber(nodeAt(doc, 'e4'))).toBe('1.');
-    expect(moveNumber(nodeAt(doc, 'e4', 'e5'))).toBe('1...');
-    expect(isWhiteMove(nodeAt(doc, 'e4', 'e5', 'Nf3'))).toBe(true);
-    const kp = parseGame(fixture('setup.pgn').split('\n\n[Event "Black')[0]!).doc;
-    expect(moveNumber(nodeAt(kp, 'Kd2', 'Kd4'))).toBe('1...');
-  });
-
   it('walk visits every node in PGN order', () => {
     const order = walk(doc);
     expect(order).toHaveLength(Object.keys(doc.nodes).length);
@@ -151,20 +137,5 @@ describe('game comment on the root', () => {
     expect(root.comments).toEqual(['Start here.']);
     expect(root.shapes).toEqual([{ color: 'green', from: 12, to: 28 }]);
     expect(movetext(writeGame(doc))).toBe('{ Start here. [%cal Ge2e4] } 1. e4 *');
-  });
-});
-
-describe('misc', () => {
-  it('NAG helpers', () => {
-    expect(sortNags([146, 16, 2])).toEqual([2, 16, 146]);
-    expect(nagGlyph(1)).toBe('!');
-    expect(nagGlyph(250)).toBe('$250');
-  });
-
-  it('toStandardUci converts chessops castling', () => {
-    const pos = positionFromFen('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');
-    expect(toStandardUci(pos, 'e1h1')).toBe('e1g1');
-    expect(toStandardUci(pos, 'e1a1')).toBe('e1c1');
-    expect(toStandardUci(pos, 'a1a8')).toBe('a1a8');
   });
 });

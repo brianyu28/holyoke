@@ -1,3 +1,4 @@
+import type { FileRef } from './backends';
 import { createStore, del, entries, get, set, type UseStore } from 'idb-keyval';
 
 /**
@@ -9,7 +10,7 @@ export interface LibraryMeta {
   id: string;
   name: string;
   /** For saving in place again later (Chromium only; needs permission again). */
-  handle: FileSystemFileHandle | null;
+  handle: FileRef | null;
   /** Edited since last saved to disk (or never saved). */
   modified: boolean;
   /** Never saved to disk. */

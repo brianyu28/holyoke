@@ -178,21 +178,37 @@ export function reviewIds(doc: GameDoc, id: NodeId, forward: readonly NodeId[]):
 // ---- the review's progress ----
 
 interface ReviewState {
+  /**
+   * Games (see `reviewKey`) whose review was asked for. Only those show it: the evaluations it
+   * uses are shared with the live engine, so a game can have plenty without being reviewed.
+   */
+  requested: ReadonlySet<string>;
   running: boolean;
   /** 'scan': every position once; 'refine': the critical ones again, deeper. */
   phase: 'scan' | 'refine';
   done: number;
   total: number;
   setProgress: (p: Partial<Omit<ReviewState, 'setProgress'>>) => void;
+  setRequested: (key: string, on: boolean) => void;
 }
 
-export const useReview = create<ReviewState>()((set) => ({
+export const useReview = create<ReviewState>()((set, get) => ({
+  requested: new Set(),
+  setRequested: (key, on) => {
+    const requested = new Set(get().requested);
+    if (on) requested.add(key);
+    else requested.delete(key);
+    set({ requested });
+  },
   running: false,
   phase: 'scan',
   done: 0,
   total: 0,
   setProgress: (p) => set(p),
 }));
+
+/** The game open now, for `requested`. */
+export const reviewKey = (f: { id: string; activeIndex: number }) => `${f.id}:${f.activeIndex}`;
 
 /**
  * Lichess's PGN exports carry its server analysis as `[%eval]` without a depth; it's about

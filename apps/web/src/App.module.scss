@@ -51,16 +51,31 @@ $nav-height: 56px;
 }
 
 .boardArea {
+  // the players' names above and below the board, when the game has them
+  --hk-player-height: 0px;
   display: flex;
   flex-direction: column;
   min-height: 0;
+
+  &[data-players] {
+    --hk-player-height: 26px;
+  }
+
+  @media (max-width: 64em) and (orientation: portrait) {
+    > [aria-label$='player'] {
+      padding: 0 var(--mantine-spacing-sm);
+    }
+  }
 }
 
 .boardBox {
   position: relative;
   // the largest square that fits beside the panel and above the nav bar
   width: min(
-    calc(100dvh - #{$header-height} - #{$nav-height} - 2 * var(--mantine-spacing-lg)),
+    calc(
+      100dvh - #{$header-height} - #{$nav-height} - 2 * var(--hk-player-height) - 2 *
+        var(--mantine-spacing-lg)
+    ),
     calc(100vw - 340px - 3 * var(--mantine-spacing-lg))
   );
 
@@ -69,7 +84,7 @@ $nav-height: 56px;
   @media (max-width: 64em) and (orientation: portrait) {
     width: min(
       calc(100vw * var(--hk-board-scale, 1)),
-      calc(100dvh - #{$header-height} - #{$nav-height} - 220px)
+      calc(100dvh - #{$header-height} - #{$nav-height} - 2 * var(--hk-player-height) - 220px)
     );
     margin: 0 auto;
   }

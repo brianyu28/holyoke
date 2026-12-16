@@ -156,6 +156,18 @@
   }
 }
 
+.chipInput {
+  padding: 1px 8px;
+  border: none;
+  border-radius: var(--mantine-radius-xl);
+  outline: 2px solid var(--mantine-primary-color-filled);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
 .chipLabel {
   padding: 2px 8px;
   border-radius: var(--mantine-radius-xl);
@@ -229,4 +241,31 @@
 .presetDescription {
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
+}
+
+// the preset's tabs, as little chips
+.presetTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+
+  span {
+    padding: 0 6px;
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-xl);
+    font-size: 11px;
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+.undo {
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+// pushes a bottom comment box down (see Stack)
+.spacer {
+  flex: 1 1 0;
 }

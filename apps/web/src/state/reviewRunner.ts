@@ -2,9 +2,10 @@ import { notifications } from '@mantine/notifications';
 import { positionFromFen, type GameDoc, type MoveNode, type NodeId } from '@holyoke/core';
 import { beginBatch, endBatch, searchOnce } from './engine';
 import { useEvals } from './evals';
-import { gameStore } from './game';
+import { forwardLine, gameStore } from './game';
 import { addView, cleanLayout } from './layout';
-import { lookupIn, reviewLine, useReview } from './review';
+import { useFile } from './file';
+import { lookupIn, reviewIds, reviewKey, reviewLine, useReview } from './review';
 import { useSettings, type ReviewDepth } from './settings';
 import { useUi } from './ui';
 
@@ -100,6 +101,7 @@ export async function analyzeLine(doc: GameDoc, ids: readonly NodeId[]) {
   controller = new AbortController();
   const { signal } = controller;
   const review = useReview.getState();
+  review.setRequested(reviewKey(useFile.getState()), true);
   review.setProgress({ running: true });
   beginBatch();
   try {
@@ -126,6 +128,19 @@ export async function analyzeLine(doc: GameDoc, ids: readonly NodeId[]) {
 
 export function cancelAnalysis() {
   controller?.abort();
+}
+
+/** Stop and hide the review of the game open now (its evaluations stay known). */
+export function clearReview() {
+  cancelAnalysis();
+  useReview.getState().setRequested(reviewKey(useFile.getState()), false);
+}
+
+/** Show the review and analyze the current line. */
+export function startReview() {
+  const { doc, currentId, lastChild } = gameStore.getState();
+  showReview();
+  void analyzeLine(doc, reviewIds(doc, currentId, forwardLine(doc, lastChild, currentId)));
 }
 
 /**

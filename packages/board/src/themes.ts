@@ -20,7 +20,9 @@ export const BRUSH_COLORS: Readonly<Record<Brush, string>> = {
   yellow: '#e68f00',
   paleBlue: '#003088',
   paleGrey: '#4a4a4a',
-  engine: '#6a3d9a', // the engine's suggestions, distinct from the game's variations
+  // The engine's suggestions: bright and unlike any annotation color, so they don't read as the
+  // game's own moves (which are blue). Drawn dashed, too (see Shapes).
+  engine: '#d02fc4',
 };
 
 /** Highlight colors laid over squares (theme-independent, like lichess). */

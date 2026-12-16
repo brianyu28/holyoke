@@ -1,7 +1,6 @@
 import { notifications } from '@mantine/notifications';
 import { loadPgnFile, mergeGames, openGame, writeGame, type GameDoc } from '@holyoke/core';
-import { useFile } from '../state/file';
-import { flushAutosave } from './autosave';
+import { openUnsaved } from './actions';
 import { backend } from './backends';
 
 /** A merged tree's headers: what it is, plus its start position's. */
@@ -31,8 +30,7 @@ export async function mergeFiles() {
     const text = trees
       .map((t) => writeGame(mergedDoc(t.doc, t.stats.games)).trimEnd())
       .join('\n\n');
-    await flushAutosave();
-    await useFile.getState().openText('Merged.pgn', `${text}\n`, { isNew: true });
+    if (!(await openUnsaved('Merged.pgn', `${text}\n`))) return;
     notifications.show({
       message: `Merged ${docs.length} games from ${files.length} ${files.length === 1 ? 'file' : 'files'} into ${
         trees.length === 1 ? 'one tree' : `${trees.length} trees (one per starting position)`

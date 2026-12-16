@@ -37,7 +37,8 @@ export function GameBoard({ className }: { className?: string }) {
 
   const onMove = ({ from, to, promotion }: MoveIntent) => {
     const uci = makeSquare(from) + makeSquare(to) + (promotion ? PROMOTION_LETTER[promotion] : '');
-    gameStore.getState().playMove(uci, useSettings.getState().moveEntry);
+    // a move that differs from the game asks how to add it
+    gameStore.getState().playMove(uci, 'ask');
   };
 
   return (

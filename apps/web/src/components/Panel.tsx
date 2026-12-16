@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActionIcon, Alert, Button, Menu, Tabs, Tooltip, UnstyledButton } from '@mantine/core';
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ActionIcon, Alert, Button, Menu, Tabs, UnstyledButton } from '@mantine/core';
 import {
   DndContext,
   DragOverlay,
@@ -22,7 +22,15 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { IconDots, IconGripVertical, IconLayoutGrid, IconPlus, IconX } from '@tabler/icons-react';
+import { notifications } from '@mantine/notifications';
+import {
+  IconDots,
+  IconGripVertical,
+  IconLayoutGrid,
+  IconPencil,
+  IconPlus,
+  IconX,
+} from '@tabler/icons-react';
 import { AnnotationBar } from './AnnotationBar';
 import { EngineView } from './EngineView';
 import { ReviewView } from './ReviewView';
@@ -47,7 +55,9 @@ import {
   presetLayout,
   removeTab,
   removeView,
+  renameTab,
   resizeViews,
+  TAB_NAME_MAX,
   tabLabel,
   type LayoutPreset,
   type PanelLayout,
@@ -77,6 +87,17 @@ const MIN_HEIGHT = 48;
 // should keep moving through the game. (Tabs are still reachable with the Tab key.)
 const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
+/**
+ * A file with several games needs the game list: if no tab has it, there's a Games tab at the
+ * end while the file is open. It isn't part of the layout (which only changes when edited).
+ */
+function withGamesTab(layout: PanelLayout, gameCount: number): PanelLayout {
+  if (gameCount < 2 || layout.some((t) => t.views.some((v) => v.view === 'games'))) {
+    return layout;
+  }
+  return [...layout, { id: 'file-games', views: [{ view: 'games' }] }];
+}
+
 /** Change the layout from an edit (it's now the user's own). */
 const editLayout = (next: PanelLayout) =>
   useSettings.getState().set({ panelLayout: next, panelPreset: 'custom' });
@@ -88,16 +109,18 @@ const editLayout = (next: PanelLayout) =>
  */
 export function Panel() {
   const stored = useSettings((s) => s.panelLayout);
-  const tabs = useMemo(() => cleanLayout(stored), [stored]);
-  const tab = Math.min(
-    useUi((s) => s.panelTab),
-    tabs.length - 1,
-  );
+  const layout = useMemo(() => cleanLayout(stored), [stored]);
+  const gameCount = useFile((s) => s.games.length);
+  const tabs = useMemo(() => withGamesTab(layout, gameCount), [layout, gameCount]);
+  // (a tab that's gone, e.g. the file's Games tab once it's down to one game: the first)
+  const chosen = useUi((s) => s.panelTab);
+  const tab = chosen < tabs.length ? chosen : 0;
   const setTab = useUi((s) => s.setPanelTab);
   const customizing = useUi((s) => s.customizing);
-  const gameCount = useFile((s) => s.games.length);
 
-  if (customizing) return <Customizer tabs={tabs} active={tab} />;
+  if (customizing) {
+    return <Customizer tabs={layout} active={Math.min(tab, layout.length - 1)} />;
+  }
 
   return (
     <Tabs
@@ -121,17 +144,7 @@ export function Panel() {
             {tabLabel(t)}
           </Tabs.Tab>
         ))}
-        <Tooltip label="Customize the panel" openDelay={400}>
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            className={styles.customize}
-            aria-label="Customize the panel"
-            onClick={() => useUi.getState().setCustomizing(true)}
-          >
-            <IconLayoutGrid size={16} />
-          </ActionIcon>
-        </Tooltip>
+        <LayoutMenu />
       </Tabs.List>
       {tabs.map((t, i) => (
         <Tabs.Panel key={t.id} value={String(i)} className={styles.panelBody}>
@@ -160,17 +173,33 @@ function Stack({
     errors?.length &&
     tab.views.some((v) => v.view === 'moves' || v.view === 'tree');
 
-  const items = tab.views.map((v, i) => (
-    <ViewSection
-      key={v.view}
-      tabs={tabs}
-      tabIndex={index}
-      index={i}
-      item={v}
-      customizing={customizing}
-      divider={i > 0 ? <Divider tabs={tabs} tabIndex={index} below={i} stack={ref} /> : null}
-    />
-  ));
+  // The comment box at the bottom of a tab whose views all fit their content: space above it.
+  const last = tab.views.length - 1;
+  const pinLast =
+    !customizing &&
+    tab.views[last]?.view === 'annotate' &&
+    !tab.views.some((v) => isFlexible(v.view));
+
+  const items = tab.views.map((v, i) => {
+    const prev = i - 1;
+    return (
+      <Fragment key={v.view}>
+        {pinLast && i === last && <div className={styles.spacer} />}
+        <ViewSection
+          tabs={tabs}
+          tabIndex={index}
+          index={i}
+          item={v}
+          customizing={customizing}
+          divider={
+            prev >= 0 ? (
+              <Divider tabs={tabs} tabIndex={index} above={prev} below={i} stack={ref} />
+            ) : null
+          }
+        />
+      </Fragment>
+    );
+  });
 
   return (
     <div ref={ref} className={styles.stack} data-customizing={customizing || undefined}>
@@ -385,16 +414,19 @@ function AddViewMenu({ tabs, tabIndex }: { tabs: PanelLayout; tabIndex: number }
 function Divider({
   tabs,
   tabIndex,
+  above,
   below,
   stack,
 }: {
   tabs: PanelLayout;
   tabIndex: number;
+  /** The views on either side (not always neighbours: a hidden view may be between them). */
+  above: number;
   below: number;
   stack: React.RefObject<HTMLDivElement | null>;
 }) {
   const tab = tabs[tabIndex]!;
-  const a = tab.views[below - 1]!;
+  const a = tab.views[above]!;
   const b = tab.views[below]!;
   const drag = useRef<{ y: number; ha: number; hb: number } | null>(null);
   const height = (i: number) =>
@@ -404,8 +436,18 @@ function Divider({
   const resize = (dy: number, ha: number, hb: number) => {
     const s = useSettings.getState();
     let sizes: Record<number, number | undefined>;
-    if (!isFlexible(a.view)) {
-      sizes = { [below - 1]: Math.max(MIN_HEIGHT, Math.round(ha + dy)) };
+    // Two views sized to their content: size the one away from the space that gives way (a
+    // view that fills, above it, or the space over a comment box pinned to the bottom), so the
+    // divider follows the pointer. E.g. the comment box under the tree and the next moves.
+    const gives =
+      tab.views.slice(0, above).some((v) => isFlexible(v.view)) ||
+      (below === tab.views.length - 1 &&
+        b.view === 'annotate' &&
+        !tab.views.some((v) => isFlexible(v.view)));
+    if (!isFlexible(a.view) && !isFlexible(b.view) && gives) {
+      sizes = { [below]: Math.max(MIN_HEIGHT, Math.round(hb - dy)) };
+    } else if (!isFlexible(a.view)) {
+      sizes = { [above]: Math.max(MIN_HEIGHT, Math.round(ha + dy)) };
     } else if (!isFlexible(b.view)) {
       sizes = { [below]: Math.max(MIN_HEIGHT, Math.round(hb - dy)) };
     } else {
@@ -413,7 +455,7 @@ function Divider({
       const total = (a.size ?? 1) + (b.size ?? 1);
       const top = Math.min(Math.max(ha + dy, MIN_HEIGHT), ha + hb - MIN_HEIGHT);
       const wa = (total * top) / (ha + hb);
-      sizes = { [below - 1]: wa, [below]: total - wa };
+      sizes = { [above]: wa, [below]: total - wa };
     }
     s.set({ panelLayout: resizeViews(tabs, tabIndex, sizes) }); // keeps the preset name
   };
@@ -426,7 +468,7 @@ function Divider({
       aria-label={`Resize ${VIEW_LABELS[a.view]} and ${VIEW_LABELS[b.view]}`}
       tabIndex={0}
       onPointerDown={(e) => {
-        drag.current = { y: e.clientY, ha: height(below - 1), hb: height(below) };
+        drag.current = { y: e.clientY, ha: height(above), hb: height(below) };
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
@@ -445,7 +487,7 @@ function Divider({
       onPointerCancel={() => (drag.current = null)}
       onDoubleClick={() =>
         useSettings.getState().set({
-          panelLayout: resizeViews(tabs, tabIndex, { [below - 1]: undefined, [below]: undefined }),
+          panelLayout: resizeViews(tabs, tabIndex, { [above]: undefined, [below]: undefined }),
         })
       }
       onKeyDown={(e) => {
@@ -453,7 +495,7 @@ function Divider({
         if (!step) return;
         e.preventDefault();
         e.stopPropagation();
-        resize(step, height(below - 1), height(below));
+        resize(step, height(above), height(below));
       }}
     />
   );
@@ -520,7 +562,6 @@ function Customizer({ tabs, active }: { tabs: PanelLayout; active: number }) {
           <span className={styles.customizeHint}>
             Drag tabs and views to rearrange. Drop a view on a tab to move it there.
           </span>
-          <PresetMenu />
           <Button size="xs" color="dark" onClick={() => useUi.getState().setCustomizing(false)}>
             Done
           </Button>
@@ -537,6 +578,7 @@ function Customizer({ tabs, active }: { tabs: PanelLayout; active: number }) {
                 selected={i === active}
                 canRemove={tabs.length > 1}
                 onSelect={() => setTab(i)}
+                onRename={(name) => editLayout(renameTab(tabs, i, name))}
                 onRemove={() => {
                   editLayout(removeTab(tabs, i));
                   if (active >= i && active > 0) setTab(active - 1);
@@ -588,15 +630,18 @@ function TabChip({
   selected,
   canRemove,
   onSelect,
+  onRename,
   onRemove,
 }: {
   tab: PanelTab;
   selected: boolean;
   canRemove: boolean;
   onSelect: () => void;
+  onRename: (name: string) => void;
   onRemove: () => void;
 }) {
   const sortable = useSortable({ id: `tab:${tab.id}` });
+  const [editing, setEditing] = useState(false);
   // a view dragged over a tab chip lands in that tab
   const viewOver = sortable.isOver && String(sortable.active?.id).startsWith('view:');
   return (
@@ -611,16 +656,38 @@ function TabChip({
         transition: sortable.transition,
       }}
     >
-      <UnstyledButton
-        {...sortable.attributes}
-        {...sortable.listeners}
-        role="tab"
-        aria-selected={selected}
-        className={styles.chipLabel}
-        onClick={onSelect}
-      >
-        {tabLabel(tab)}
-      </UnstyledButton>
+      {editing ? (
+        <TabNameInput
+          tab={tab}
+          onDone={(name) => {
+            setEditing(false);
+            if (name !== undefined) onRename(name);
+          }}
+        />
+      ) : (
+        <UnstyledButton
+          {...sortable.attributes}
+          {...sortable.listeners}
+          role="tab"
+          aria-selected={selected}
+          className={styles.chipLabel}
+          onClick={onSelect}
+          onDoubleClick={() => setEditing(true)}
+        >
+          {tabLabel(tab)}
+        </UnstyledButton>
+      )}
+      {selected && !editing && (
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size="xs"
+          aria-label={`Rename the ${tabLabel(tab)} tab`}
+          onClick={() => setEditing(true)}
+        >
+          <IconPencil size={12} />
+        </ActionIcon>
+      )}
       {canRemove && (
         <ActionIcon
           variant="subtle"
@@ -636,32 +703,100 @@ function TabChip({
   );
 }
 
-function PresetMenu() {
+/**
+ * A tab's name, being edited: Enter or leaving keeps it, Escape doesn't. Left empty, the tab
+ * goes back to being named after its views.
+ */
+function TabNameInput({ tab, onDone }: { tab: PanelTab; onDone: (name?: string) => void }) {
+  const [value, setValue] = useState(tab.name ?? '');
+  return (
+    <input
+      className={styles.chipInput}
+      // eslint-disable-next-line jsx-a11y/no-autofocus -- it appears because they asked to rename
+      autoFocus
+      aria-label="Tab name"
+      value={value}
+      placeholder={tabLabel({ ...tab, name: undefined })}
+      maxLength={TAB_NAME_MAX}
+      size={Math.max(6, (value || tabLabel({ ...tab, name: undefined })).length + 1)}
+      onChange={(e) => setValue(e.currentTarget.value)}
+      onBlur={() => onDone(value)}
+      onKeyDown={(e) => {
+        e.stopPropagation(); // (not the panel's or the app's keys)
+        if (e.key === 'Enter') onDone(value);
+        if (e.key === 'Escape') onDone();
+      }}
+    />
+  );
+}
+
+/** Replace the whole panel (every tab) with a preset, with a way back. */
+function applyPreset(key: LayoutPreset) {
+  const before = useSettings.getState();
+  const undo = { panelLayout: before.panelLayout, panelPreset: before.panelPreset };
+  const tab = useUi.getState().panelTab;
+  before.set({ panelPreset: key, panelLayout: presetLayout(key) });
+  useUi.getState().setPanelTab(0);
+  const id = notifications.show({
+    autoClose: 6000,
+    message: (
+      <>
+        All tabs replaced with the {LAYOUT_PRESETS[key].label} layout.{' '}
+        <UnstyledButton
+          className={styles.undo}
+          onClick={() => {
+            useSettings.getState().set(undo);
+            useUi.getState().setPanelTab(tab);
+            notifications.hide(id);
+          }}
+        >
+          Undo
+        </UnstyledButton>
+      </>
+    ),
+  });
+}
+
+/** The panel's layouts: a preset, or "Custom…" to edit the tabs and views. */
+function LayoutMenu() {
   const preset = useSettings((s) => s.panelPreset);
   return (
-    <Menu position="bottom-end" shadow="md" withinPortal>
+    <Menu position="bottom-end" shadow="md" withinPortal width={280}>
       <Menu.Target>
-        <Button size="xs" variant="default">
-          Presets
-        </Button>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          className={styles.customize}
+          aria-label="Customize the panel"
+        >
+          <IconLayoutGrid size={16} />
+        </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
+        <Menu.Label>Panel layout</Menu.Label>
         {Object.entries(LAYOUT_PRESETS).map(([key, p]) => (
           <Menu.Item
             key={key}
             rightSection={preset === key ? '✓' : null}
-            onClick={() => {
-              useSettings.getState().set({
-                panelPreset: key as LayoutPreset,
-                panelLayout: presetLayout(key as LayoutPreset),
-              });
-              useUi.getState().setPanelTab(0);
-            }}
+            onClick={() => preset !== key && applyPreset(key as LayoutPreset)}
           >
             <div>{p.label}</div>
             <div className={styles.presetDescription}>{p.description}</div>
+            <div className={styles.presetTabs}>
+              {presetLayout(key as LayoutPreset).map((t) => (
+                <span key={t.id}>{tabLabel(t)}</span>
+              ))}
+            </div>
           </Menu.Item>
         ))}
+        <Menu.Divider />
+        <Menu.Item
+          rightSection={preset === 'custom' ? '✓' : null}
+          onClick={() => useUi.getState().setCustomizing(true)}
+        >
+          <div>Custom…</div>
+          <div className={styles.presetDescription}>Arrange the tabs and views yourself</div>
+        </Menu.Item>
       </Menu.Dropdown>
     </Menu>
   );

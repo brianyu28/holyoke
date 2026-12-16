@@ -10,17 +10,37 @@ import {
   Text,
   Tooltip,
   UnstyledButton,
+  useMantineColorScheme,
+  type MantineColorScheme,
 } from '@mantine/core';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '@holyoke/board';
-import { useSettings, type MoveEntryMode } from '../state/settings';
-import { PanelSettings } from './PanelSettings';
+import { useSettings, type Density } from '../state/settings';
 import styles from './SettingsDrawer.module.scss';
 
 export function SettingsDrawer({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   const s = useSettings();
+  // (Mantine keeps the color scheme itself, in localStorage)
+  const { colorScheme, setColorScheme } = useMantineColorScheme();
   return (
     <Drawer opened={opened} onClose={onClose} title="Settings" position="right" size="sm">
       <Stack gap="lg">
+        <div>
+          <Text fw={500} size="sm">
+            Theme
+          </Text>
+          <SegmentedControl
+            mt={6}
+            fullWidth
+            value={colorScheme}
+            onChange={(v) => setColorScheme(v as MantineColorScheme)}
+            data={[
+              { value: 'auto', label: 'System' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+          />
+        </div>
+
         <div>
           <Text fw={500} size="sm" mb={6}>
             Board
@@ -79,25 +99,36 @@ export function SettingsDrawer({ opened, onClose }: { opened: boolean; onClose: 
           onChange={(e) => s.set({ animation: e.currentTarget.checked })}
         />
 
+        <Switch
+          label="Compact tree"
+          description="Packs variations tighter, but their connecting lines may cross other lines"
+          checked={s.treeLayout === 'compact'}
+          onChange={(e) => s.set({ treeLayout: e.currentTarget.checked ? 'compact' : 'clear' })}
+        />
         <div>
           <Text fw={500} size="sm">
-            When a move differs from the game
+            Density
           </Text>
           <SegmentedControl
             mt={6}
             fullWidth
-            value={s.moveEntry}
-            onChange={(v) => s.set({ moveEntry: v as MoveEntryMode })}
+            value={s.density}
+            onChange={(v) => s.set({ density: v as Density })}
             data={[
-              { value: 'variation', label: 'Add variation' },
-              { value: 'ask', label: 'Ask each time' },
+              { value: 'comfortable', label: 'Comfortable' },
+              { value: 'compact', label: 'Compact' },
             ]}
           />
         </div>
 
-        <PanelSettings />
-
-        <Button variant="subtle" color="gray" onClick={s.reset}>
+        <Button
+          variant="subtle"
+          color="gray"
+          onClick={() => {
+            s.reset();
+            setColorScheme('auto');
+          }}
+        >
           Reset to defaults
         </Button>
       </Stack>

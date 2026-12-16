@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { UciEngine, workerTransport, type Analysis } from '@holyoke/engine';
+import { UciEngine, sidecarTransport, workerTransport, type Analysis } from '@holyoke/engine';
+import { isDesktop } from '../desktop';
 import { positionFromFen } from '@holyoke/core';
 import { gameStore } from './game';
 import { evalOfLine, useEvals } from './evals';
@@ -31,6 +32,8 @@ interface EngineState {
   message: string | null;
   engineName: string;
   threads: number;
+  /** Native (desktop app) or WebAssembly, threaded or not. */
+  kind: 'native' | 'threaded' | 'single' | null;
   toggle: () => void;
   setEnabled: (on: boolean) => void;
 }
@@ -42,6 +45,7 @@ export const useEngine = create<EngineState>()((set, get) => ({
   message: null,
   engineName: '',
   threads: 0,
+  kind: null,
   toggle: () => get().setEnabled(!get().enabled),
   setEnabled: (on) => {
     if (on === get().enabled) return;
@@ -59,25 +63,40 @@ let engine: UciEngine | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const cache = new Map<string, Analysis>();
 
-let threadedFailed = false;
+/** Engines to try, best first: native (desktop app), WebAssembly threaded, single-threaded. */
+type EngineKind = 'native' | 'threaded' | 'single';
+const failed = new Set<EngineKind>();
 const START_TIMEOUT_MS = 20_000;
 
+function engineKind(): EngineKind {
+  if (isDesktop && !failed.has('native')) return 'native';
+  const isolated = typeof SharedArrayBuffer !== 'undefined' && crossOriginIsolated;
+  return isolated && !failed.has('threaded') ? 'threaded' : 'single';
+}
+
 /**
- * Multi-threaded when the page is cross-origin isolated (SharedArrayBuffer), else one thread.
- * If the threaded build won't start (some embedded browsers), fall back to the single-threaded
- * one.
+ * In the desktop app, the native Stockfish bundled with it. Otherwise WebAssembly:
+ * multi-threaded when the page is cross-origin isolated (SharedArrayBuffer), else one thread.
+ * If one won't start (some embedded browsers can't run the threaded build), the next is tried.
  */
 function createEngine(): UciEngine {
-  const threaded =
-    !threadedFailed && typeof SharedArrayBuffer !== 'undefined' && crossOriginIsolated;
+  const kind = engineKind();
   const cores = navigator.hardwareConcurrency || 2;
-  const threads = threaded ? Math.max(1, Math.min(cores - 1, touch() ? 2 : 8)) : 1;
-  const file = threaded ? 'stockfish-19-lite.js' : 'stockfish-19-lite-single.js';
-  const e = new UciEngine(workerTransport(`${import.meta.env.BASE_URL}engine/${file}`), {
+  const threads =
+    kind === 'single'
+      ? 1
+      : Math.max(1, Math.min(cores - 1, touch() ? 2 : kind === 'native' ? 32 : 8));
+  const transport =
+    kind === 'native'
+      ? sidecarTransport('binaries/stockfish')
+      : workerTransport(
+          `${import.meta.env.BASE_URL}engine/${kind === 'threaded' ? 'stockfish-19-lite.js' : 'stockfish-19-lite-single.js'}`,
+        );
+  const e = new UciEngine(transport, {
     threads,
-    hashMb: touch() ? 32 : 128,
+    hashMb: kind === 'native' ? 256 : touch() ? 32 : 128,
   });
-  useEngine.setState({ threads });
+  useEngine.setState({ threads, kind });
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const started = Promise.race([
     e.ready,
@@ -94,9 +113,9 @@ function createEngine(): UciEngine {
       clearTimeout(timeout);
       e.dispose();
       if (engine === e) engine = null;
-      if (threaded) {
-        console.warn('Multi-threaded engine failed; using one thread', err);
-        threadedFailed = true;
+      if (kind !== 'single') {
+        console.warn(`The ${kind} engine failed; trying another`, err);
+        failed.add(kind);
         schedule(0);
         return;
       }

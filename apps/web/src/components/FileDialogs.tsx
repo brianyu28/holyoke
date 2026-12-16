@@ -11,7 +11,7 @@ import {
 } from '@mantine/core';
 import { IconTrash } from '@tabler/icons-react';
 import { openPasted, openRecent } from '../files/actions';
-import { ImportForm } from './ImportDialog';
+import { backend } from '../files/backends';
 import { SetupEditor } from './SetupEditor';
 import { MergeForm } from './MergeDialog';
 import { RecentGames } from './RecentGames';
@@ -20,8 +20,46 @@ import { newGame } from '@holyoke/core';
 import { useGame } from '../state/game';
 import { library, type LibraryMeta } from '../files/library';
 import { useFile } from '../state/file';
-import { useUi } from '../state/ui';
+import { useUi, type SaveChoice } from '../state/ui';
 import styles from './FileDialogs.module.scss';
+
+/** Save the open file's changes before leaving it? (see leaveFile in files/actions.ts) */
+function SavePrompt() {
+  const prompt = useUi((s) => s.savePrompt);
+  // keep the name while the modal closes
+  const [name, setName] = useState('');
+  if (prompt && prompt.name !== name) setName(prompt.name);
+  const choose = (c: SaveChoice) => prompt?.resolve(c);
+  const isNew = useFile((s) => s.isNew);
+  return (
+    <Modal
+      opened={!!prompt}
+      onClose={() => choose('cancel')}
+      zIndex={400} // over the dialog it may come from (Paste, Import…)
+      title={`Save changes to ${name.replace(/\.pgn$/i, '')}?`}
+      size="sm"
+    >
+      <Text size="sm" c="dimmed">
+        {isNew
+          ? 'This file hasn’t been saved yet. If you don’t save it, it’s gone.'
+          : 'If you don’t save, your changes since the last save are lost.'}
+      </Text>
+      <Group justify="space-between" mt="lg">
+        <Button variant="subtle" color="red" onClick={() => choose('discard')}>
+          Don’t save
+        </Button>
+        <Group gap="xs">
+          <Button variant="default" onClick={() => choose('cancel')}>
+            Cancel
+          </Button>
+          <Button color="dark" onClick={() => choose('save')} data-autofocus>
+            {isNew ? 'Save…' : 'Save'}
+          </Button>
+        </Group>
+      </Group>
+    </Modal>
+  );
+}
 
 export function FileDialogs() {
   const dialog = useUi((s) => s.dialog);
@@ -30,6 +68,7 @@ export function FileDialogs() {
   const currentFen = useGame((s) => s.doc.nodes[s.currentId]!.fen);
   return (
     <>
+      <SavePrompt />
       <Modal opened={dialog === 'paste'} onClose={close} title="Paste PGN or FEN" size="lg">
         <PasteForm onDone={close} />
       </Modal>
@@ -39,11 +78,13 @@ export function FileDialogs() {
       <Modal opened={dialog === 'merge'} onClose={close} title="Merge games into one tree">
         <MergeForm onDone={close} />
       </Modal>
-      <Modal opened={dialog === 'recent'} onClose={close} title="Review a recent game">
+      <Modal
+        opened={dialog === 'online'}
+        onClose={close}
+        title="Your games on Lichess and Chess.com"
+        size="lg"
+      >
         <RecentGames onDone={close} />
-      </Modal>
-      <Modal opened={dialog === 'import'} onClose={close} title="Import games">
-        <ImportForm onDone={close} />
       </Modal>
       <Modal
         opened={dialog === 'setup'}
@@ -94,9 +135,6 @@ function PasteForm({ onDone }: { onDone: () => void }) {
         }}
         classNames={{ input: styles.mono }}
       />
-      <Text size="xs" c="dimmed" mt="xs">
-        Opens as a new file. You can also paste anywhere in the app with {'⌘V / Ctrl+V'}.
-      </Text>
       <Group justify="flex-end" mt="md">
         <Button variant="default" onClick={onDone}>
           Cancel
@@ -168,7 +206,9 @@ function RecentFiles({ onDone }: { onDone: () => void }) {
         ))}
       </ul>
       <Text size="xs" c="dimmed" mt="sm">
-        Files are kept in this browser, with any unsaved changes, until you remove them.
+        {backend.inPlace
+          ? 'Files you’ve opened or saved. Removing one here leaves the file itself alone.'
+          : 'Files are kept in this browser, with any unsaved changes, until you remove them.'}
       </Text>
     </>
   );

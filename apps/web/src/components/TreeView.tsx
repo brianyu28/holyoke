@@ -21,6 +21,8 @@ const SIZES = {
   compact: { pillW: 38, pillH: 18, gap: 6, laneGap: 8, font: 10 },
 };
 const PAD = 24;
+/** The move-number ruler along the top (or left, laid out top to bottom). */
+const RULER = { horizontal: 18, vertical: 26 };
 const MIN_ZOOM = 0.4;
 const MAX_ZOOM = 2;
 
@@ -32,12 +34,14 @@ interface Geometry {
   pillW: number;
   pillH: number;
   font: number;
+  /** Where the first lane is, clear of the ruler. */
+  cross: number;
 }
 
 const point = (g: Geometry, depth: number, lane: number) =>
   g.horizontal
-    ? { x: PAD + depth * g.step, y: PAD + lane * g.lane }
-    : { x: PAD + lane * g.lane, y: PAD + depth * g.step };
+    ? { x: PAD + depth * g.step, y: g.cross + lane * g.lane }
+    : { x: g.cross + lane * g.lane, y: PAD + depth * g.step };
 
 /**
  * The game as a graph (like Sabaki's game tree): moves are pills, the main line runs along the
@@ -60,13 +64,17 @@ export function TreeView() {
     const horizontal = direction === 'horizontal';
     const along = horizontal ? sz.pillW + sz.gap : sz.pillH + sz.gap;
     const across = horizontal ? sz.pillH + sz.laneGap : sz.pillW + sz.laneGap;
+    const pillW = sz.pillW * zoom;
+    const pillH = sz.pillH * zoom;
+    const ruler = horizontal ? RULER.horizontal : RULER.vertical;
     return {
       horizontal,
       step: along * zoom,
       lane: across * zoom,
-      pillW: sz.pillW * zoom,
-      pillH: sz.pillH * zoom,
+      pillW,
+      pillH,
       font: sz.font * zoom,
+      cross: ruler + Math.max(PAD / 2, (horizontal ? pillH : pillW) / 2 + 8),
     };
   }, [density, direction, zoom]);
 
@@ -130,22 +138,41 @@ export function TreeView() {
 
   // only draw what's on screen (plus a margin)
   const m = 200;
-  const visible = (c: TreeCell) => {
-    const p = point(geo, c.col, c.row);
-    return (
-      p.x > view.left - m &&
-      p.x < view.left + view.width + m &&
-      p.y > view.top - m &&
-      p.y < view.top + view.height + m
-    );
-  };
+  const onScreen = (a: { x: number; y: number }, b = a) =>
+    Math.max(a.x, b.x) > view.left - m &&
+    Math.min(a.x, b.x) < view.left + view.width + m &&
+    Math.max(a.y, b.y) > view.top - m &&
+    Math.min(a.y, b.y) < view.top + view.height + m;
   const shown: TreeCell[] = [];
-  for (const c of layout.cells.values()) if (visible(c)) shown.push(c);
+  for (const c of layout.cells.values()) if (onScreen(point(geo, c.col, c.row))) shown.push(c);
 
-  const edges = shown.flatMap((c) => {
+  // Move numbers, at white's moves (and at black's first, if it starts), over the moves on screen
+  const rootPly = doc.nodes[doc.rootId]!.ply;
+  const currentCol = current?.col;
+  const ruler: { at: number; text: string; current: boolean }[] = [];
+  for (let col = 1; col < layout.cols; col++) {
+    const ply = rootPly + col; // of the moves in this column
+    const white = (ply - 1) % 2 === 0;
+    if (!white && col > 1) continue;
+    const p = point(geo, col, 0);
+    const at = geo.horizontal ? p.x : p.y;
+    const [from, size] = geo.horizontal ? [view.left, view.width] : [view.top, view.height];
+    if (at < from - m || at > from + size + m) continue;
+    const n = Math.floor((ply - 1) / 2) + 1;
+    ruler.push({
+      at,
+      text: white ? String(n) : `${n}…`,
+      current: currentCol === col || (white && currentCol === col + 1),
+    });
+  }
+
+  // Every edge that crosses the screen, even with both ends off it (a long drop to a variation).
+  const edges = [...layout.cells.values()].flatMap((c) => {
     const parentId = doc.nodes[c.id]!.parentId;
     const parent = parentId ? layout.cells.get(parentId) : undefined;
-    if (!parent) return [];
+    if (!parent || !onScreen(point(geo, parent.col, parent.row), point(geo, c.col, c.row))) {
+      return [];
+    }
     // Variations drop down in the gap between columns, so the line never crosses a move.
     const pts = [point(geo, parent.col, parent.row)];
     if (c.row - 1 > parent.row) {
@@ -166,22 +193,44 @@ export function TreeView() {
   return (
     <div className={styles.root}>
       <div ref={scrollRef} className={styles.scroll} aria-label="Game tree" role="tree" {...pan}>
-        <svg width={Math.max(width, view.width)} height={Math.max(height, view.height)}>
-          <g>{edges}</g>
-          <g>
-            {shown.map((c) => (
-              <TreeNode
-                key={c.id}
-                id={c.id}
-                x={point(geo, c.col, c.row).x}
-                y={point(geo, c.col, c.row).y}
-                geo={geo}
-                current={c.id === currentId}
-                onLine={onLine.has(c.id)}
-              />
+        <div className={styles.canvas}>
+          <svg width={Math.max(width, view.width)} height={Math.max(height, view.height)}>
+            <g>{edges}</g>
+            <g>
+              {shown.map((c) => (
+                <TreeNode
+                  key={c.id}
+                  id={c.id}
+                  x={point(geo, c.col, c.row).x}
+                  y={point(geo, c.col, c.row).y}
+                  geo={geo}
+                  current={c.id === currentId}
+                  onLine={onLine.has(c.id)}
+                />
+              ))}
+            </g>
+          </svg>
+          <div
+            className={styles.ruler}
+            data-horizontal={geo.horizontal || undefined}
+            aria-hidden
+            style={
+              geo.horizontal
+                ? { width: Math.max(width, view.width), height: RULER.horizontal }
+                : { width: RULER.vertical, height: Math.max(height, view.height) }
+            }
+          >
+            {ruler.map((r) => (
+              <span
+                key={r.at}
+                data-current={r.current || undefined}
+                style={geo.horizontal ? { left: r.at } : { top: r.at }}
+              >
+                {r.text}
+              </span>
             ))}
-          </g>
-        </svg>
+          </div>
+        </div>
       </div>
       <Group gap={2} className={styles.tools}>
         <ToolButton

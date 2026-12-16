@@ -83,3 +83,8 @@
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
+
+// a filter's choices stay on one line, however narrow the filter
+.filterOption {
+  white-space: nowrap;
+}

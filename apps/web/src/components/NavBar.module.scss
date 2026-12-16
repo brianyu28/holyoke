@@ -1,3 +1,13 @@
 .nav {
   padding: var(--mantine-spacing-xs) 0;
 }
+
+// the move on the board, between back and forward
+.current {
+  min-width: 84px;
+  text-align: center;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

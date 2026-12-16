@@ -22,8 +22,8 @@ async function mockLichess(page: Page) {
   await page.route('https://lichess.org/api/games/user/**', (route) =>
     route.fulfill({
       status: 200,
-      headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/x-chess-pgn' },
-      body: GAME,
+      headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/x-ndjson' },
+      body: JSON.stringify({ pgn: GAME, lastMoveAt: Date.UTC(2026, 10, 28, 10, 7) }) + '\n',
     }),
   );
 }
@@ -34,18 +34,35 @@ test('reviews a recent game: graph, mistakes, better moves, and saving', async (
   await mockLichess(page);
   await openWith(page, '*');
   await page.getByRole('button', { name: 'File menu' }).click();
-  await page.getByRole('menuitem', { name: 'Review a recent game…' }).click();
+  await page.getByRole('menuitem', { name: 'Lichess & Chess.com games…' }).click();
   await page.getByLabel('Your Lichess username').fill('someone');
   await page.getByRole('button', { name: 'Show games' }).click();
   const recent = page.getByRole('list', { name: 'Recent games' });
   await expect(recent).toContainText('vs Opponent (1520)');
   await expect(recent).toContainText('3+2');
+  // filters: by opponent, and (behind a button) by color
+  await page.getByLabel('Filter by opponent or opening').fill('nobody');
+  await expect(page.getByText('No games match.')).toBeVisible();
+  await page.getByLabel('Filter by opponent or opening').fill('oppo');
+  await expect(recent.getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: 'More filters' }).click();
+  await page.getByRole('combobox', { name: 'Color' }).click();
+  await page.getByRole('option', { name: 'As black' }).click();
+  await expect(page.getByText('No games match.')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Color' }).click();
+  await page.getByRole('option', { name: 'As white' }).click();
   await recent.getByRole('button').first().click();
 
-  // the review runs by itself
+  // it opens on its own (not with the other recent games), ready to analyze when asked
+  await expect(page.getByRole('button', { name: 'File menu' })).toContainText(
+    'someone vs Opponent 2026-11-28',
+  );
+  await expect(page.getByRole('tab', { name: /Games/ })).toHaveCount(0);
+  await expect(review(page).getByRole('button')).toHaveText(['Analyze this game']);
+  await review(page).getByRole('button', { name: 'Analyze this game' }).click();
   await expect(review(page).getByRole('slider', { name: 'Evaluation graph' })).toBeVisible();
   await expect(review(page).getByRole('button', { name: 'Add to game' })).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000, // (slow when other engine tests share the CPU)
   });
   const blunder = review(page).getByRole('button', { name: /1 blunder by black/ });
   await expect(blunder).toBeEnabled();
@@ -58,17 +75,23 @@ test('reviews a recent game: graph, mistakes, better moves, and saving', async (
   expect(pgn).toMatch(/Nf6 \$4 \{ Blunder\. \S+ was best\./); // $4 is ?? in PGN
   expect(pgn).toMatch(/\[%eval/);
 
+  // clearing it goes back to the button
+  await review(page).getByRole('button', { name: 'Clear the review' }).click();
+  await expect(review(page).getByRole('button')).toHaveText(['Analyze this game']);
+
   // the username is remembered
   await page.getByRole('button', { name: 'File menu' }).click();
-  await page.getByRole('menuitem', { name: 'Review a recent game…' }).click();
+  await page.getByRole('menuitem', { name: 'Lichess & Chess.com games…' }).click();
   await expect(page.getByText('Recent games of')).toContainText('someone');
 });
 
 test('analyses the game open in the app', async ({ page }) => {
   await openWith(page, GAME);
-  await review(page).getByRole('button', { name: 'Analyze game' }).click();
+  // until it's analyzed, the review is just a button
+  await expect(review(page).getByRole('button')).toHaveText(['Analyze this game']);
+  await review(page).getByRole('button', { name: 'Analyze this game' }).click();
   await expect(review(page).getByRole('button', { name: 'Add to game' })).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000, // (slow when other engine tests share the CPU)
   });
   // clicking the graph goes to that move
   const graph = review(page).getByRole('slider', { name: 'Evaluation graph' });

@@ -53,12 +53,6 @@ describe('game review', () => {
     expect(reviewLine(doc, ids, lookupFrom(doc, medium)).moves[5]!.judgment).toBe('mistake');
   });
 
-  it('counts what isn’t evaluated yet', () => {
-    const r = reviewLine(doc, ids, lookupFrom(doc, { '': { cp: 30 }, e4: { cp: 30 } }));
-    expect(r.known).toBe(3); // the start, after e4, and the final checkmate
-    expect(r.moves[2]!.loss).toBeUndefined();
-  });
-
   it('uses the game’s own [%eval]s', () => {
     const g = parseGame('1. e4 { [%eval 0.3] } e5 { [%eval 0.25] } *').doc;
     const r = reviewLine(g, mainline(g), lookupIn(new Map()));

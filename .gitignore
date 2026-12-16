@@ -6,3 +6,9 @@ dist/
 src-tauri/target/
 test-results/
 playwright-report/
+
+# Desktop app (Tauri): build output, generated schemas, and the bundled Stockfish binary
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/binaries/
+apps/desktop/src-tauri/icon-1024.png

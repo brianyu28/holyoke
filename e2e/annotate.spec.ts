@@ -8,8 +8,6 @@ const pgn = (page: import('@playwright/test').Page) =>
   page.evaluate(() => (window as unknown as { __holyoke: { pgn: () => string } }).__holyoke.pgn());
 
 test.describe('desktop', () => {
-  test.skip(({ isMobile }) => isMobile, 'mouse and keyboard');
-
   test('shows variations and comments, and jumps to clicked moves', async ({ page }) => {
     await openWith(page, GAME);
     const list = page.getByLabel('Move list');
@@ -19,16 +17,6 @@ test.describe('desktop', () => {
     await expect(currentMove(page)).toHaveText(/Ba4/);
     await page.keyboard.press('ArrowLeft');
     await expect(currentMove(page)).toHaveText(/a6/);
-  });
-
-  test('collapses a variation', async ({ page }) => {
-    await openWith(page, GAME);
-    await expect(moveButton(page, 'Ba4')).toBeVisible();
-    await page.getByRole('button', { name: 'Collapse variation' }).first().click();
-    await expect(moveButton(page, 'Ba4')).toHaveCount(0);
-    await expect(page.getByLabel('Move list')).toContainText('2 more');
-    await page.getByRole('button', { name: 'Expand variation' }).click();
-    await expect(moveButton(page, 'Ba4')).toBeVisible();
   });
 
   test('reorders variations from the context menu', async ({ page }) => {
@@ -61,10 +49,13 @@ test.describe('desktop', () => {
     await moveButton(page, 'Nc6').click();
     await page.keyboard.press('5');
     await expect(moveButton(page, 'Nc6')).toHaveText(/Nc6!\?/);
+    // the rest are in a popover, whose button shows the current one
+    await expect(page.getByRole('button', { name: 'Move annotation' })).toHaveText('!?');
+    await page.getByRole('button', { name: 'Move annotation' }).click();
     await page.getByRole('button', { name: 'Blunder' }).click();
     await expect(moveButton(page, 'Nc6')).toHaveText(/Nc6\?\?$/);
-    await page.getByRole('button', { name: 'Position assessment' }).click();
-    await page.getByRole('menuitem', { name: 'White is better' }).click();
+    await page.getByRole('button', { name: 'White is better' }).click();
+    await expect(page.getByRole('button', { name: 'Move annotation' })).toHaveText('?? ±');
     expect(await pgn(page)).toContain('Nc6 $4 $16');
   });
 
@@ -103,14 +94,18 @@ test.describe('desktop', () => {
     expect(await pgn(page)).toContain('1. e4 e5');
     // the game comment holds arrows drawn at the start position
     await page.keyboard.press('Home');
+    await page.getByRole('button', { name: /^Drawing color/ }).click();
     await page.getByRole('button', { name: 'Draw in blue' }).click();
+    await expect(page.getByRole('button', { name: /^Drawing color/ })).toHaveAccessibleName(
+      'Drawing color: blue',
+    );
     await rightDrag(page, 'e2', 'e4');
     expect(await pgn(page)).toContain('{ Game intro. [%cal Be2e4] } 1. e4');
   });
 
   test('edits headers', async ({ page }) => {
     await openWith(page, GAME);
-    await page.getByRole('tab', { name: 'Game', exact: true }).click();
+    await page.getByRole('tab', { name: 'Info', exact: true }).click();
     await page.getByLabel('White').fill('Carlsen, Magnus');
     await page.getByLabel('White').press('Enter');
     await page.getByLabel('Result').first().click();
@@ -128,9 +123,7 @@ test.describe('desktop', () => {
   });
 });
 
-test.describe('touch', () => {
-  test.skip(({ isMobile }) => !isMobile, 'touch only');
-
+test.describe('touch', { tag: '@touch' }, () => {
   test('long-press opens the move menu; long-press on the board draws', async ({ page }) => {
     await openWith(page, GAME);
     await moveButton(page, 'e4').click();
