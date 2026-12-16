@@ -17,20 +17,12 @@ import {
   type NodeId,
 } from '@holyoke/core';
 import type { Color } from '@holyoke/board';
-/** A move that differs from the game: add it as a variation, or ask how (the board asks). */
-export type MoveEntryMode = 'variation' | 'ask';
-
-/** How to add a move that isn't in the game yet when the position already has moves. */
-export type MoveChoice = 'variation' | 'mainline' | 'overwrite';
-
 export interface GameState {
   doc: GameDoc;
   history: History;
   currentId: NodeId;
   /** Child last visited from each node, so → returns into the line you came from. */
   lastChild: Readonly<Record<NodeId, NodeId>>;
-  /** A move waiting for the user to choose how to add it ("ask" move entry). */
-  pendingMove: { at: NodeId; uci: string } | null;
   orientation: Color;
 }
 
@@ -52,9 +44,8 @@ export interface GameActions {
   /** Switch to the previous/next sibling of the current move (another variation). */
   previousSibling: () => void;
   nextSibling: () => void;
-  /** Play a move from the current position. */
-  playMove: (uci: string, mode: MoveEntryMode) => 'moved' | 'pending' | 'illegal';
-  resolvePendingMove: (choice: MoveChoice | null) => void;
+  /** Play a move from the current position; a move not in the game becomes a new variation. */
+  playMove: (uci: string) => 'moved' | 'illegal';
   /**
    * Run edit commands as one undoable step. `cursor` picks where the cursor goes afterwards
    * (default: stay, or the root if the current node was deleted).
@@ -104,18 +95,6 @@ export function createGameStore(initialDoc: GameDoc = parseGame('*').doc) {
       set({ currentId: id, lastChild: remember(doc, lastChild, id) });
     };
 
-    const addMove = (at: NodeId, uci: string, choice: MoveChoice) =>
-      get().apply(
-        'Add move',
-        (d) =>
-          choice === 'mainline'
-            ? commands.addMainMove(d, at, uci)
-            : choice === 'overwrite'
-              ? commands.overwriteMove(d, at, uci)
-              : commands.addMove(d, at, uci),
-        (id) => id,
-      );
-
     const sibling = (delta: number) => {
       const { doc, currentId } = get();
       const parentId = doc.nodes[currentId]!.parentId;
@@ -130,7 +109,6 @@ export function createGameStore(initialDoc: GameDoc = parseGame('*').doc) {
       history: emptyHistory(),
       currentId: initialDoc.rootId,
       lastChild: {},
-      pendingMove: null,
       orientation: 'white',
 
       load: (doc, session) =>
@@ -139,7 +117,6 @@ export function createGameStore(initialDoc: GameDoc = parseGame('*').doc) {
           history: session?.history ?? emptyHistory(),
           currentId: session && doc.nodes[session.currentId] ? session.currentId : doc.rootId,
           lastChild: session?.lastChild ?? {},
-          pendingMove: null,
         }),
       session: () => {
         const { history, currentId, lastChild } = get();
@@ -167,29 +144,22 @@ export function createGameStore(initialDoc: GameDoc = parseGame('*').doc) {
       previousSibling: () => sibling(-1),
       nextSibling: () => sibling(1),
 
-      playMove: (uci, mode) => {
+      playMove: (uci) => {
         const { doc, currentId } = get();
         const node = doc.nodes[currentId]!;
         const played = playUci(positionFromFen(node.fen), uci); // normalizes castling
         if (!played) return 'illegal';
-        // A move that's already in the game, or the first move here, needs no decision.
         const existing = node.children.find((c) => doc.nodes[c]!.uci === played.uci);
         if (existing) {
           goTo(existing);
           return 'moved';
         }
-        if (node.children.length > 0 && mode === 'ask') {
-          set({ pendingMove: { at: currentId, uci: played.uci } });
-          return 'pending';
-        }
-        addMove(currentId, played.uci, 'variation');
+        get().apply(
+          'Add move',
+          (d) => commands.addMove(d, currentId, played.uci),
+          (id) => id,
+        );
         return 'moved';
-      },
-
-      resolvePendingMove: (choice) => {
-        const pending = get().pendingMove;
-        set({ pendingMove: null });
-        if (pending && choice) addMove(pending.at, pending.uci, choice);
       },
 
       apply: (label, recipe, cursorFor) => {

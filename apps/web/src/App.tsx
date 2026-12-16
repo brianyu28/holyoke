@@ -13,7 +13,6 @@ import { EvalBar } from './components/EvalBar';
 import { FileDialogs } from './components/FileDialogs';
 import { FileMenu } from './components/FileMenu';
 import { GameBoard } from './components/GameBoard';
-import { MoveEntryModal } from './components/MoveEntryModal';
 import { MoveMenu } from './components/MoveMenu';
 import { NavBar } from './components/NavBar';
 import { Panel } from './components/Panel';
@@ -119,7 +118,6 @@ export function App() {
       <FileDialogs />
       <CommandPalette />
       {!isDesktop && <UpdatePrompt />}
-      <MoveEntryModal />
       <MoveMenu />
       <SettingsDrawer opened={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>

@@ -12,6 +12,7 @@ import {
   IconFilePlus,
   IconFolderOpen,
   IconHistory,
+  IconBroadcast,
   IconMenu2,
   IconWorldDownload,
 } from '@tabler/icons-react';
@@ -123,6 +124,9 @@ export function FileMenu() {
           onClick={() => setDialog('online')}
         >
           Lichess &amp; Chess.com games…
+        </Menu.Item>
+        <Menu.Item leftSection={<IconBroadcast size={16} />} onClick={() => setDialog('live')}>
+          Follow live game…
         </Menu.Item>
         <Menu.Item leftSection={<IconClipboardText size={16} />} onClick={() => setDialog('paste')}>
           Paste PGN or FEN…

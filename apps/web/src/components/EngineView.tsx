@@ -53,11 +53,17 @@ export function EngineView() {
           onChange={(e) => useEngine.getState().setEnabled(e.currentTarget.checked)}
           aria-label="Engine"
         />
-        {enabled && best ? (
-          <span className={styles.score} data-side={sideOf(best)}>
-            {formatScore(best.score)}
-          </span>
-        ) : null}
+        {/* (stays while the engine starts on a new position, so the title doesn't jump) */}
+        {enabled &&
+          (best ? (
+            <span className={styles.score} data-side={sideOf(best)}>
+              {formatScore(best.score)}
+            </span>
+          ) : (
+            <span className={styles.score} data-side="none" aria-label="No evaluation yet">
+              –
+            </span>
+          ))}
         <span className={styles.title}>
           <span className={styles.name}>{name || 'Stockfish'}</span>
           {enabled && (

@@ -1,6 +1,7 @@
 import { getHeader } from '@holyoke/core';
 import { clocksAt, formatClock, hasClocks } from '../state/clocks';
 import { useGame } from '../state/game';
+import { useThinking } from './LiveBadge';
 import styles from './PlayerBar.module.scss';
 
 const known = (v: string | undefined) => (v && v.trim() && v.trim() !== '?' ? v.trim() : '');
@@ -28,8 +29,12 @@ export function PlayerBar({ edge }: { edge: 'top' | 'bottom' }) {
   const node = useGame((s) => s.doc.nodes[s.currentId]!);
   const color = (edge === 'bottom') === (orientation === 'white') ? 'white' : 'black';
   const { name, elo } = players[color];
-  const clock = clocksAt(doc, node.id)[color];
   const toMove = (node.ply % 2 === 0) === (color === 'white');
+  // a live game's clock runs for the side to move
+  const thinking = useThinking();
+  const recorded = clocksAt(doc, node.id)[color];
+  const clock =
+    recorded !== undefined && toMove && thinking !== null ? recorded - thinking : recorded;
   const label = color === 'white' ? 'White' : 'Black';
   return (
     <div className={styles.bar} data-edge={edge} aria-label={`${label} player`}>
@@ -46,6 +51,7 @@ export function PlayerBar({ edge }: { edge: 'top' | 'bottom' }) {
         <span
           className={styles.clock}
           data-to-move={toMove || undefined}
+          data-running={(toMove && thinking !== null) || undefined}
           aria-label={`${label}’s clock`}
         >
           {formatClock(clock)}

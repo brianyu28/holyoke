@@ -29,7 +29,7 @@ interface UiState {
   /** Editing the panel's tabs and views in place. */
   customizing: boolean;
   setCustomizing: (on: boolean) => void;
-  dialog: 'paste' | 'library' | 'online' | 'setup' | 'merge' | null;
+  dialog: 'paste' | 'library' | 'online' | 'live' | 'setup' | 'merge' | null;
   setDialog: (dialog: UiState['dialog']) => void;
   /** Asking whether to save the open file before leaving it (see files/actions.ts). */
   savePrompt: { name: string; resolve: (choice: SaveChoice) => void } | null;

@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react';
 import { moveNumber } from '@holyoke/core';
 import { gameStore, useGame } from '../state/game';
+import { LiveBadge } from './LiveBadge';
 import styles from './NavBar.module.scss';
 
 /** Move navigation buttons under the board (the touch-friendly twin of the arrow keys). */
@@ -41,6 +42,7 @@ export function NavBar() {
       </span>
       {button('Forward (→)', <IconChevronRight size={22} />, () => g().forward(), atEnd)}
       {button('End (End)', <IconChevronsRight size={22} />, () => g().toEnd(), atEnd)}
+      <LiveBadge />
     </Group>
   );
 }

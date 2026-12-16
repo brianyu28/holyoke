@@ -25,6 +25,7 @@ pnpm --filter @holyoke/desktop stockfish   # Build with locally installed stockf
 #   (or: … stockfish --download            # the latest official release
 pnpm --filter @holyoke/desktop dev         # Run development version
 pnpm --filter @holyoke/desktop build       # Build application
+pnpm --filter @holyoke/desktop tauri build --bundles app   # Build only the .app, no .dmg
 ```
 
 ## Architecture

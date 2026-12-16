@@ -8,6 +8,7 @@ import { useEngine } from './state/engine';
 import { useFile } from './state/file';
 import { gameStore } from './state/game';
 import { useReview } from './state/review';
+import { stopLive, useLive } from './live/live';
 import { startReview } from './state/reviewRunner';
 import {
   LAYOUT_PRESETS,
@@ -67,6 +68,16 @@ export function allCommands(): Command[] {
       keywords: ['lichess', 'chess.com', 'review', 'recent', 'import', 'download', 'my games'],
       run: () => ui.setDialog('online'),
     },
+    {
+      id: 'live',
+      group: 'File',
+      label: 'Follow live game…',
+      keywords: ['broadcast', 'tournament', 'live', 'watch', 'lichess', 'stream', 'relay'],
+      run: () => ui.setDialog('live'),
+    },
+    ...(useLive.getState().source
+      ? [{ id: 'stopLive', group: 'File', label: 'Stop following the live game', run: stopLive }]
+      : []),
     { id: 'new', group: 'File', label: 'New file', run: () => void newFile() },
     {
       id: 'open',

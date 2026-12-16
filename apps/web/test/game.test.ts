@@ -59,41 +59,27 @@ describe('navigation', () => {
 describe('playing moves', () => {
   it('follows existing moves, adds variations, normalizes castling', () => {
     const g = store().getState;
-    expect(g().playMove('e2e4', 'variation')).toBe('moved');
+    expect(g().playMove('e2e4')).toBe('moved');
     expect(g().history.past).toHaveLength(0); // following isn't an edit
-    expect(g().playMove('d7d5', 'variation')).toBe('moved');
+    expect(g().playMove('d7d5')).toBe('moved');
     expect(san(g().doc, g().currentId)).toBe('d5');
     expect(writeGame(g().doc)).toContain('1. e4 e5 ( 1... c5 2. Nf3 ) ( 1... d5 )');
-    expect(g().playMove('a1a8', 'variation')).toBe('illegal');
+    expect(g().playMove('a1a8')).toBe('illegal');
 
     const c = createGameStore(parseGame('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O *').doc).getState;
     c().toEnd();
     c().back();
-    expect(c().playMove('e1g1', 'variation')).toBe('moved'); // existing O-O, given as e1g1
+    expect(c().playMove('e1g1')).toBe('moved'); // existing O-O, given as e1g1
     expect(c().history.past).toHaveLength(0);
   });
 
-  it('asks before adding when the setting says so', () => {
+  it('adds a move that differs from the game as a new variation', () => {
     const g = store().getState;
     g().forward();
-    expect(g().playMove('c7c6', 'ask')).toBe('pending');
-    expect(g().pendingMove).not.toBeNull();
-    g().resolvePendingMove(null);
-    expect(g().pendingMove).toBeNull();
-    expect(g().history.past).toHaveLength(0);
-
-    g().playMove('c7c6', 'ask');
-    g().resolvePendingMove('mainline');
+    expect(g().playMove('c7c6')).toBe('moved');
     expect(san(g().doc, g().currentId)).toBe('c6');
-    expect(writeGame(g().doc)).toMatch(/^1\. e4 c6 \( 1\.\.\. e5/m);
-
-    g().back();
-    g().playMove('d7d5', 'ask');
-    g().resolvePendingMove('overwrite');
-    expect(writeGame(g().doc).trim().split('\n').at(-1)).toBe('1. e4 d5 *');
-
-    // no question when the position has no moves yet
-    expect(g().playMove('e4d5', 'ask')).toBe('moved');
+    expect(writeGame(g().doc)).toMatch(/^1\. e4 e5 .*\( 1\.\.\. c6 \)/m);
+    expect(g().history.past).toHaveLength(1);
   });
 });
 
@@ -102,7 +88,7 @@ describe('undo/redo', () => {
     const g = store().getState;
     g().forward();
     const e4 = g().currentId;
-    g().playMove('c7c6', 'variation');
+    g().playMove('c7c6');
     const c6 = g().currentId;
     g().undo();
     expect(g().doc.nodes[c6]).toBeUndefined();

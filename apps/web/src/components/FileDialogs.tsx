@@ -15,6 +15,7 @@ import { backend } from '../files/backends';
 import { SetupEditor } from './SetupEditor';
 import { MergeForm } from './MergeDialog';
 import { RecentGames } from './RecentGames';
+import { FollowLive } from './FollowLive';
 import { useMediaQuery } from '@mantine/hooks';
 import { newGame } from '@holyoke/core';
 import { useGame } from '../state/game';
@@ -85,6 +86,9 @@ export function FileDialogs() {
         size="lg"
       >
         <RecentGames onDone={close} />
+      </Modal>
+      <Modal opened={dialog === 'live'} onClose={close} title="Follow a live game" size="lg">
+        <FollowLive onDone={close} />
       </Modal>
       <Modal
         opened={dialog === 'setup'}

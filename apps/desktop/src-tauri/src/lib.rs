@@ -88,6 +88,7 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .separator()
         // (a lone & would mark a keyboard mnemonic, and not show)
         .item(&item("online", "Lichess && Chess.com Games…", Some("CmdOrCtrl+Shift+R"))?)
+        .item(&item("live", "Follow Live Game…", None)?)
         .item(&item("paste", "Paste PGN or FEN…", None)?)
         .item(&item("setup", "Set Up a Position…", None)?)
         .separator()

@@ -41,6 +41,8 @@ export interface Settings {
   accounts: { lichess: string; chesscom: string };
   /** The site last used for import or review. */
   accountSite: 'lichess' | 'chesscom';
+  /** The Lichess player last followed live. */
+  livePlayer: string;
   /** Board width on phones and portrait tablets, as a fraction of the screen width. */
   boardScale: number;
   /** Which views the side panel shows, as tabs of stacked views. */
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewRefine: true,
   accounts: { lichess: '', chesscom: '' },
   accountSite: 'lichess',
+  livePlayer: '',
   engineLines: 2,
   engineInfinite: false,
   engineArrows: true,

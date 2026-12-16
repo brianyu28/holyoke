@@ -1,0 +1,53 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--mantine-color-red-7);
+  background: var(--mantine-color-red-light);
+
+  &[data-status='connecting'],
+  &[data-status='waiting'] {
+    color: var(--mantine-color-dimmed);
+    background: var(--mantine-color-default-hover);
+
+    .dot {
+      background: var(--mantine-color-gray-5);
+      animation: none;
+    }
+  }
+
+  &[data-behind] {
+    color: #fff;
+    background: var(--mantine-color-red-6);
+
+    .dot {
+      background: #fff;
+    }
+  }
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mantine-color-red-6);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}

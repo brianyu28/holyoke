@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  emptyHistory,
   entryFromDoc,
   loadPgnFile,
   newGame,
@@ -9,6 +10,7 @@ import {
   updateGame,
   type GameDoc,
   type GameEntry,
+  type NodeId,
 } from '@holyoke/core';
 import { gameStore, type GameSession } from './game';
 import { newFileId } from '../files/library';
@@ -57,6 +59,15 @@ interface FileActions {
   replaceGames: (remove: readonly number[], insert: readonly GameEntry[]) => void;
   deleteGame: (index: number) => void;
   moveGame: (index: number, delta: number) => void;
+  /**
+   * Replace a game that isn't shown with a newer version of it (a live game's new moves),
+   * keeping its undo history; `cursor` can move where it was left.
+   */
+  updateHidden: (
+    index: number,
+    doc: GameDoc,
+    cursor?: (at: NodeId | undefined) => NodeId | undefined,
+  ) => void;
   /** The file's PGN text. */
   serialize: () => string;
   /** Record a save to disk. */
@@ -189,6 +200,26 @@ export const useFile = create<FileStore>()((set, get) => {
       const moved = games.toSpliced(index, 1).toSpliced(to, 0, games[index]!);
       const active = activeIndex === index ? to : activeIndex === to ? index : activeIndex;
       set({ games: moved, activeIndex: active, modified: true, revision: get().revision + 1 });
+    },
+
+    updateHidden: (index, doc, cursor) => {
+      const { games, activeIndex, revision } = get();
+      const entry = games[index];
+      if (!entry || index === activeIndex) return;
+      const session = entry.doc && sessions.get(entry.doc);
+      const at = cursor?.(session?.currentId);
+      if (session || at) {
+        sessions.set(doc, {
+          history: session?.history ?? emptyHistory(),
+          lastChild: session?.lastChild ?? {},
+          currentId: at ?? session!.currentId,
+        });
+      }
+      set({
+        games: games.with(index, updateGame(entry, doc)),
+        modified: true,
+        revision: revision + 1,
+      });
     },
 
     serialize: () => serializePgnFile({ games: [...get().games] }),
