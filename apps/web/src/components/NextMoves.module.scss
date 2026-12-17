@@ -31,8 +31,10 @@
   padding: var(--hk-row-padding) 6px;
   border-radius: var(--mantine-radius-xs);
 
-  &:hover {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--mantine-color-default-hover);
+    }
   }
 
   &[data-next] {

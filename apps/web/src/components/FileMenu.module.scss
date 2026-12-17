@@ -7,8 +7,10 @@
   margin-left: -8px;
   border-radius: var(--mantine-radius-sm);
 
-  &:hover {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--mantine-color-default-hover);
+    }
   }
 }
 

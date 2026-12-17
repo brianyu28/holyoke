@@ -89,8 +89,10 @@
   text-align: right;
   font-weight: 600;
 
-  &:not(:disabled):hover {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:not(:disabled):hover {
+      background: var(--mantine-color-default-hover);
+    }
   }
 
   &:disabled {

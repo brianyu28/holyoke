@@ -42,8 +42,10 @@
   padding: 0 8px;
   border-bottom: 1px solid var(--mantine-color-default-border);
 
-  &:hover {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--mantine-color-default-hover);
+    }
   }
 
   &[data-active] {

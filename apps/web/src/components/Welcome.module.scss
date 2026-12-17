@@ -31,8 +31,10 @@
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
 
-  &:hover {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--mantine-color-default-hover);
+    }
   }
 }
 
@@ -81,8 +83,10 @@
   border-radius: var(--mantine-radius-sm);
   font-size: var(--mantine-font-size-sm);
 
-  &:hover {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--mantine-color-default-hover);
+    }
   }
 }
 
@@ -101,8 +105,10 @@
   text-decoration-color: var(--mantine-color-dimmed);
   text-underline-offset: 2px;
 
-  &:hover {
-    text-decoration-color: currentColor;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-color: currentColor;
+    }
   }
 }
 

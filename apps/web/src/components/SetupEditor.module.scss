@@ -44,8 +44,10 @@
   user-select: none;
   cursor: grab;
 
-  &:hover {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--mantine-color-default-hover);
+    }
   }
 
   &[data-active] {

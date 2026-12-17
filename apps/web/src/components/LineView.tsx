@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import { UnstyledButton } from '@mantine/core';
 import { isWhiteMove, moveNumber, nagGlyph, pathTo, sortNags, type NodeId } from '@holyoke/core';
 import { forwardLine, gameStore, useGame } from '../state/game';
+import { revealInScroller } from '../scroll';
 import styles from './LineView.module.scss';
 
 /**
@@ -58,7 +59,7 @@ const LineMove = memo(function LineMove({
   const others = useGame((s) => s.doc.nodes[node.parentId!]!.children.length - 1);
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (here) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (here && ref.current) revealInScroller(ref.current);
   }, [here]);
   const nags = sortNags(node.nags).map(nagGlyph).join('');
   const comment = node.comments[0] ?? node.startingComments[0];

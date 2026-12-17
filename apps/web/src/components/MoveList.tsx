@@ -15,6 +15,7 @@ import {
 import { gameStore, useGame } from '../state/game';
 import { useUi } from '../state/ui';
 import { useLongPress } from '../hooks/useLongPress';
+import { revealInScroller } from '../scroll';
 import styles from './MoveList.module.scss';
 
 /**
@@ -179,7 +180,7 @@ const Move = memo(function Move({
   const longPress = useLongPress((x, y) => openMenu(id, x, y));
 
   useEffect(() => {
-    if (current) ref.current?.scrollIntoView({ block: 'nearest' });
+    if (current && ref.current) revealInScroller(ref.current);
   }, [current]);
 
   if (!node) return null;

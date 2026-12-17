@@ -9,6 +9,11 @@ body {
   overscroll-behavior: none;
 }
 
+// Tapping a button quickly (stepping through moves) shouldn't double-tap to zoom the page.
+html {
+  touch-action: manipulation;
+}
+
 // Density (Settings): sizes shared by the move list, line, next moves and games list.
 :root {
   --hk-font-size: var(--mantine-font-size-md);

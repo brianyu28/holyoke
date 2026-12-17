@@ -89,8 +89,10 @@
     border-top: 1px solid var(--mantine-color-default-border);
   }
 
-  &:hover .add {
-    opacity: 1;
+  @media (hover: hover) {
+    &:hover .add {
+      opacity: 1;
+    }
   }
 }
 
@@ -118,8 +120,10 @@
   margin-right: 2px;
   border-radius: var(--mantine-radius-xs);
 
-  &:hover {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--mantine-color-default-hover);
+    }
   }
 }
 

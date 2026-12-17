@@ -20,8 +20,10 @@
   font-weight: 500;
   white-space: nowrap;
 
-  &:hover {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--mantine-color-default-hover);
+    }
   }
 
   &[data-here] {

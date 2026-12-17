@@ -27,8 +27,10 @@
   padding: 6px 8px;
   border-radius: var(--mantine-radius-sm);
 
-  &:hover:not(:disabled) {
-    background: var(--mantine-color-default-hover);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--mantine-color-default-hover);
+    }
   }
 }
 

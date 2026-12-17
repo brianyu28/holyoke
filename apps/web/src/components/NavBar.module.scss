@@ -1,10 +1,20 @@
 .nav {
   padding: var(--mantine-spacing-xs) 0;
+
+  // narrow phones: room for the move between the buttons
+  @media (max-width: 25em) {
+    --group-gap: 6px;
+  }
 }
 
 // the move on the board, between back and forward
 .current {
-  min-width: 84px;
+  // a fixed width (enough for "45... exf8=Q+"), so the buttons beside it don't move as the
+  // move changes, under the finger stepping through them
+  flex: none;
+  width: 6.75em;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: center;
   font-size: var(--mantine-font-size-sm);
   font-weight: 500;

@@ -63,9 +63,11 @@
   font-weight: 700;
   color: var(--mantine-color-dimmed);
 
-  &:hover:not(:disabled) {
-    background: var(--mantine-color-default-hover);
-    color: var(--mantine-color-text);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--mantine-color-default-hover);
+      color: var(--mantine-color-text);
+    }
   }
 
   &:disabled {
@@ -103,9 +105,11 @@
   text-align: center;
   color: var(--mantine-color-dimmed);
 
-  &:hover {
-    background: var(--mantine-color-default-hover);
-    color: var(--mantine-color-text);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--mantine-color-default-hover);
+      color: var(--mantine-color-text);
+    }
   }
 
   &[aria-pressed='true'] {

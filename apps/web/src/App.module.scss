@@ -44,7 +44,9 @@ $min-panel-height: 132px; // panel tabs plus a few moves, below the board on pho
   padding: var(--mantine-spacing-lg);
 
   @media (max-width: 64em) and (orientation: portrait) {
-    grid-template-columns: 1fr;
+    // (not `1fr`, which grows to the panel's widest content: changing with each move, it
+    // widened the page and moved everything sideways)
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     gap: 0;
     padding: 0;
