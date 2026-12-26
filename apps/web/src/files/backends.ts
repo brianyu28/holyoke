@@ -1,4 +1,6 @@
 import { invoke, isDesktop } from '../desktop';
+import { useFile } from '../state/file';
+import { claimFile, reportWindow } from './windows';
 
 /**
  * How files are opened and saved, depending on what the platform offers:
@@ -191,7 +193,15 @@ export const desktopBackend: FileBackend = {
     let path = await save({ defaultPath: suggestedName, filters: DIALOG_FILTERS });
     if (!path) return null;
     if (!/\.(pgn|txt)$/i.test(path)) path += '.pgn';
-    await invoke('write_pgn', { path, text });
+    if (!(await claimFile({ id: useFile.getState().id, path }, false))) {
+      throw new Error(`${baseName(path)} is open in another window. Close it there first.`);
+    }
+    try {
+      await invoke('write_pgn', { path, text });
+    } catch (e) {
+      void reportWindow(); // (it's still the file it was)
+      throw e;
+    }
     return { name: baseName(path), handle: desktopFile(path) };
   },
 };

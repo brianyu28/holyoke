@@ -9,7 +9,9 @@ export async function invoke<T>(command: string, args?: Record<string, unknown>)
   return core.invoke<T>(command, args);
 }
 
+/** Listen for an event sent to this window (or to all of them). */
 export async function listen<T>(event: string, handler: (payload: T) => void) {
-  const events = await import('@tauri-apps/api/event');
-  return events.listen<T>(event, (e) => handler(e.payload));
+  // (the plain `listen` would also get the events for other windows)
+  const { getCurrentWebviewWindow } = await import('@tauri-apps/api/webviewWindow');
+  return getCurrentWebviewWindow().listen<T>(event, (e) => handler(e.payload));
 }

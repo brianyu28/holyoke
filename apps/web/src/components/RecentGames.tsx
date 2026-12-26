@@ -23,7 +23,6 @@ import { notifications } from '@mantine/notifications';
 import { loadPgnFile, type GameEntry } from '@holyoke/core';
 import { openUnsaved } from '../files/actions';
 import { importGames, type Site } from '../files/importOnline';
-import { gameStore } from '../state/game';
 import { rememberAccount, useSettings } from '../state/settings';
 import {
   NO_FILTER,
@@ -123,10 +122,11 @@ function SiteGames({ site, onDone }: { site: Site; onDone: () => void }) {
   const open = async (index: number) => {
     const entry = games?.entries[index];
     if (!entry?.raw) return;
-    if (!(await openUnsaved(gameFileName(entry.headers), entry.raw + '\n'))) return;
-    onDone();
     const black = entry.headers.Black?.toLowerCase() === saved.toLowerCase();
-    gameStore.setState({ orientation: black ? 'black' : 'white' });
+    const orientation = black ? 'black' : 'white';
+    if (!(await openUnsaved(gameFileName(entry.headers), entry.raw + '\n', { orientation })))
+      return;
+    onDone();
   };
 
   return (

@@ -28,6 +28,9 @@ pnpm --filter @holyoke/desktop build       # Build application
 pnpm --filter @holyoke/desktop tauri build --bundles app   # Build only the .app, no .dmg
 ```
 
+Each open file has its own window, running its own copy of the web app; `src-tauri/src/windows.rs`
+keeps track of them.
+
 ## Architecture
 
 | Path              | What                                                                                  |

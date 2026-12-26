@@ -5,7 +5,8 @@ export interface Transport {
   send(command: string): void;
   /** Called with each line the engine prints. */
   listen(onLine: (line: string) => void, onError: (error: Error) => void): void;
-  terminate(): void;
+  /** End the engine. Resolves once it has ended, where that takes time. */
+  terminate(): void | Promise<void>;
 }
 
 export interface EngineLine {
@@ -62,6 +63,8 @@ export class UciEngine {
   private stopping = false;
   private isReady = false;
   private multiPv = 1;
+  private threads: number;
+  private wantedThreads: number;
   private failed: Error | null = null;
   private onFail: (e: Error) => void = () => {};
 
@@ -69,6 +72,7 @@ export class UciEngine {
     private readonly transport: Transport,
     options: EngineOptions,
   ) {
+    this.threads = this.wantedThreads = options.threads;
     this.ready = new Promise((resolve, reject) => {
       this.onFail = reject;
       transport.listen(
@@ -106,6 +110,11 @@ export class UciEngine {
     else this.startNext();
   }
 
+  /** Use this many threads, from the next search on. */
+  setThreads(threads: number) {
+    this.wantedThreads = threads;
+  }
+
   /** Stop analysing. */
   stop() {
     this.next = null;
@@ -116,12 +125,13 @@ export class UciEngine {
     return this.current !== null || this.next !== null;
   }
 
-  dispose() {
+  /** End the engine. Resolves once it has ended. */
+  async dispose(): Promise<void> {
     this.onFail(new Error('The engine was closed')); // (if it hadn't started yet)
     this.next = null;
     this.current = null;
     this.transport.send('quit');
-    this.transport.terminate();
+    await this.transport.terminate();
   }
 
   private sendStop() {
@@ -139,6 +149,10 @@ export class UciEngine {
     if (s.multiPv !== this.multiPv) {
       this.multiPv = s.multiPv;
       this.transport.send(`setoption name MultiPV value ${s.multiPv}`);
+    }
+    if (this.wantedThreads !== this.threads) {
+      this.threads = this.wantedThreads;
+      this.transport.send(`setoption name Threads value ${this.threads}`);
     }
     this.transport.send(`position fen ${s.fen}`);
     this.transport.send(s.depth ? `go depth ${s.depth}` : 'go infinite');

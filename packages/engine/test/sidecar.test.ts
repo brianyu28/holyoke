@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 // A fake shell plugin: records what's written to the engine, and lets the test print lines.
 const written: string[] = [];
+const killed: string[] = [];
 let stdout: (data: string) => void = () => {};
 let onClose: () => void = () => {};
 let resolveSpawn: () => void = () => {};
@@ -18,7 +19,7 @@ vi.mock('@tauri-apps/plugin-shell', () => ({
           resolveSpawn = () =>
             resolve({
               write: async (d: string) => void written.push(d),
-              kill: async () => {},
+              kill: async () => void killed.push(program),
             });
         }),
     }),
@@ -63,5 +64,20 @@ describe('native engine (desktop sidecar)', () => {
       expect.objectContaining({ message: 'The engine stopped' }),
     );
     transport.terminate();
+  });
+
+  it('ends the process, also when it was still starting', async () => {
+    killed.length = 0;
+    const transport = sidecarTransport('binaries/stockfish');
+    let ended = false;
+    const done = Promise.resolve(transport.terminate()).then(() => (ended = true));
+    await tick();
+    expect(killed).toEqual([]);
+    resolveSpawn();
+    await tick();
+    expect(killed).toEqual(['binaries/stockfish']);
+    expect(ended).toBe(false); // (waits for it)
+    onClose();
+    await done;
   });
 });

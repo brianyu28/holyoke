@@ -60,6 +60,8 @@ export const useEngine = create<EngineState>()((set, get) => ({
 }));
 
 let engine: UciEngine | null = null;
+/** How many engines share the processor: the desktop app can have one running per window. */
+let sharing = 1;
 let timer: ReturnType<typeof setTimeout> | undefined;
 const cache = new Map<string, Analysis>();
 
@@ -74,6 +76,46 @@ function engineKind(): EngineKind {
   return isolated && !failed.has('threaded') ? 'threaded' : 'single';
 }
 
+function threadsFor(kind: EngineKind): number {
+  if (kind === 'single') return 1;
+  const spare = (navigator.hardwareConcurrency || 2) - 1;
+  const most = touch() ? 2 : kind === 'native' ? 32 : 8;
+  return Math.max(1, Math.min(Math.floor(spare / sharing), most));
+}
+
+/** Split the processor between this many engines. */
+export function shareProcessor(engines: number) {
+  sharing = Math.max(1, engines);
+  const { kind, threads } = useEngine.getState();
+  if (!engine || !kind || threadsFor(kind) === threads) return;
+  useEngine.setState({ threads: threadsFor(kind) });
+  engine.setThreads(threadsFor(kind));
+  // (a search that's running keeps its threads: start it again)
+  if (useEngine.getState().status === 'thinking') schedule(0);
+}
+
+/** Call `listener` when this window's engine starts or stops being used. */
+export function onEngineUse(listener: (inUse: boolean) => void) {
+  let last = false;
+  const check = () => {
+    const visible = document.visibilityState !== 'hidden';
+    const inUse = batches > 0 || (useEngine.getState().enabled && visible);
+    if (inUse !== last) listener((last = inUse));
+  };
+  useEngine.subscribe(check);
+  batchListeners.add(check);
+  document.addEventListener('visibilitychange', check);
+}
+
+/** End the engine's process, before its window closes. */
+export async function quitEngine() {
+  clearTimeout(timer);
+  batches++; // (nothing starts it again)
+  const e = engine;
+  engine = null;
+  await e?.dispose();
+}
+
 /**
  * In the desktop app, the native Stockfish bundled with it. Otherwise WebAssembly:
  * multi-threaded when the page is cross-origin isolated (SharedArrayBuffer), else one thread.
@@ -81,11 +123,7 @@ function engineKind(): EngineKind {
  */
 function createEngine(): UciEngine {
   const kind = engineKind();
-  const cores = navigator.hardwareConcurrency || 2;
-  const threads =
-    kind === 'single'
-      ? 1
-      : Math.max(1, Math.min(cores - 1, touch() ? 2 : kind === 'native' ? 32 : 8));
+  const threads = threadsFor(kind);
   const transport =
     kind === 'native'
       ? sidecarTransport('binaries/stockfish')
@@ -217,16 +255,19 @@ function analyzeCurrent() {
 // ---- one-off searches (game review) ----
 
 let batches = 0;
+const batchListeners = new Set<() => void>();
 
 /** Lend the engine to a batch of searches: live analysis pauses until `endBatch`. */
 export function beginBatch() {
   batches++;
   clearTimeout(timer);
   engine?.stop();
+  for (const l of batchListeners) l();
 }
 
 export function endBatch() {
   batches = Math.max(0, batches - 1);
+  for (const l of batchListeners) l();
   if (batches === 0 && useEngine.getState().enabled) schedule(0);
 }
 

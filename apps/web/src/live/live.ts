@@ -10,7 +10,7 @@ import {
   writeGame,
   type GameDoc,
 } from '@holyoke/core';
-import { openUnsaved } from '../files/actions';
+import { makeRoom, showUnsaved } from '../files/actions';
 import { useFile } from '../state/file';
 import { gameStore } from '../state/game';
 import * as lichess from './lichess';
@@ -221,6 +221,15 @@ useFile.subscribe((f) => {
  */
 export async function followRound(r: lichess.RoundDetails, gameId?: string): Promise<boolean> {
   const pgn = await lichess.roundPgn(r.round.id);
+  return showRound(r, pgn, gameId);
+}
+
+/** Open and follow a round whose games have been downloaded (`pgn`). */
+export async function showRound(
+  r: lichess.RoundDetails,
+  pgn: string,
+  gameId?: string,
+): Promise<boolean> {
   const entries = loadPgnFile(pgn).games;
   if (!entries.length) throw new lichess.LiveError('This round has no games yet.');
   const index = Math.max(
@@ -228,7 +237,9 @@ export async function followRound(r: lichess.RoundDetails, gameId?: string): Pro
     entries.findIndex((e) => liveKey(e.headers) === gameId),
   );
   const name = fileName(`${r.tour.name.replace(/\s*\|\s*/g, ' ')} - ${r.round.name}`);
-  if (!(await openUnsaved(name, pgn, { activeIndex: index }))) return false;
+  const room = await makeRoom({ kind: 'round', details: r, pgn, gameId });
+  if (room !== 'here') return room === 'elsewhere';
+  await showUnsaved(name, pgn, { activeIndex: index });
   gameStore.getState().toEnd();
 
   const now = Date.now();
@@ -347,8 +358,9 @@ export async function followGame(
   const headers = gameHeaders(g);
   const doc = newGame({ fen, headers });
   const name = fileName(`${headers[3]![1]} vs ${headers[4]![1]}`);
-  if (!(await openUnsaved(name, writeGame(doc)))) return false;
-  if (pov) gameStore.setState({ orientation: pov });
+  const room = await makeRoom({ kind: 'game', game: g, pov });
+  if (room !== 'here') return room === 'elsewhere';
+  await showUnsaved(name, writeGame(doc), { orientation: pov });
   const signal = start({
     kind: 'game',
     name: name.replace(/\.pgn$/, ''),

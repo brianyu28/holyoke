@@ -1,5 +1,7 @@
 import type { Transport } from './client';
 
+const EXIT_TIMEOUT_MS = 1000;
+
 /**
  * Talk UCI to a native engine bundled with the desktop app (a Tauri sidecar), through
  * Tauri's shell plugin. Commands sent before the process is up are queued.
@@ -20,7 +22,10 @@ export function sidecarTransport(program: string): Transport {
       .catch((e: unknown) => onError(asError(e)));
   };
 
-  void (async () => {
+  let onExit: () => void = () => {};
+  const exited = new Promise<void>((resolve) => (onExit = resolve));
+
+  const spawned = (async () => {
     const { Command } = await import('@tauri-apps/plugin-shell');
     const cmd = Command.sidecar(program);
     cmd.stdout.on('data', (data: string) => {
@@ -28,6 +33,7 @@ export function sidecarTransport(program: string): Transport {
     });
     cmd.on('error', (e: unknown) => onError(asError(e)));
     cmd.on('close', () => {
+      onExit();
       if (!closed) onError(new Error('The engine stopped'));
     });
     child = await cmd.spawn();
@@ -43,9 +49,12 @@ export function sidecarTransport(program: string): Transport {
       onLine = line;
       onError = error;
     },
-    terminate() {
+    async terminate() {
       closed = true;
-      void child?.kill().catch(() => {});
+      await spawned; // (it may still be starting)
+      if (!child) return;
+      await child.kill().catch(() => {});
+      await Promise.race([exited, new Promise((r) => setTimeout(r, EXIT_TIMEOUT_MS))]);
     },
   };
 }

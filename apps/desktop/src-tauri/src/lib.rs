@@ -2,13 +2,15 @@
 //! can't do: native file dialogs, reading and saving files by path, opening .pgn files from
 //! the OS (double-click, "Open with", drag onto the Dock icon), native menus, and a native
 //! Stockfish (see `externalBin` in tauri.conf.json, used from the web app via the shell
-//! plugin).
+//! plugin). Each open file has a window of its own (windows.rs).
+
+mod windows;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tauri::menu::{AboutMetadata, Menu, MenuBuilder, MenuItem, SubmenuBuilder};
-use tauri::{AppHandle, Emitter, Manager, RunEvent, Runtime};
+use tauri::{AppHandle, Manager, RunEvent, Runtime};
 
 /// Files the OS asked us to open that the web app hasn't taken yet.
 #[derive(Default)]
@@ -53,19 +55,15 @@ fn take_pending_files(state: tauri::State<PendingFiles>) -> Vec<String> {
     std::mem::take(&mut *state.0.lock().unwrap())
 }
 
-/// Queue files to open and tell the web app (it takes them with `take_pending_files`, also
-/// at startup, so files that arrive before it's listening aren't lost).
-fn queue_files<R: Runtime>(app: &AppHandle<R>, paths: Vec<String>) {
+/// Queue files to open and tell a window (it takes them with `take_pending_files`, also at
+/// startup, so files that arrive before it's listening aren't lost).
+fn queue_files(app: &AppHandle, paths: Vec<String>) {
     let paths: Vec<String> = paths.into_iter().filter(|p| chess_file(p).is_ok()).collect();
     if paths.is_empty() {
         return;
     }
     app.state::<PendingFiles>().0.lock().unwrap().extend(paths);
-    let _ = app.emit("files-waiting", ());
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.unminimize();
-        let _ = w.set_focus();
-    }
+    windows::announce_files(app);
 }
 
 /// .pgn paths among command-line arguments (how Windows and Linux open files with us).
@@ -73,7 +71,9 @@ fn file_args(args: impl IntoIterator<Item = String>) -> Vec<String> {
     args.into_iter().filter(|a| !a.starts_with('-') && chess_file(a).is_ok()).collect()
 }
 
-/// Menu items run the web app's commands (commands.ts) by id.
+const WINDOW_MENU: &str = "window-menu";
+
+/// Menu items run the web app's commands (commands.ts) by id, in the window in front.
 fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let item = |id: &str, label: &str, accel: Option<&str>| {
         MenuItem::with_id(app, id, label, true, accel)
@@ -124,7 +124,8 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .separator()
         .fullscreen()
         .build()?;
-    let window = SubmenuBuilder::new(app, "Window").minimize().maximize().build()?;
+    let window =
+        SubmenuBuilder::with_id(app, WINDOW_MENU, "Window").minimize().maximize().build()?;
 
     let mut menu = MenuBuilder::new(app);
     if mac {
@@ -145,7 +146,7 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             .hide_others()
             .show_all()
             .separator()
-            // (not the standard Quit, which exits at once: closing the window asks to save)
+            // (not the standard Quit, which exits at once: closing the windows asks to save)
             .item(&item("quit", "Quit Holyoke", Some("Cmd+Q"))?)
             .build()?;
         menu = menu.item(&app_menu);
@@ -160,16 +161,41 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             queue_files(app, file_args(args));
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin(
+            // (the others open next to the window they're opened from)
+            tauri_plugin_window_state::Builder::default()
+                .with_filter(|label| label == windows::MAIN)
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
         .manage(PendingFiles(Mutex::new(file_args(std::env::args().skip(1)))))
-        .invoke_handler(tauri::generate_handler![read_pgn, write_pgn, take_pending_files])
+        .manage(windows::Windows::new())
+        .invoke_handler(tauri::generate_handler![
+            read_pgn,
+            write_pgn,
+            take_pending_files,
+            windows::open_window,
+            windows::claim_file,
+            windows::report_window,
+            windows::take_request,
+            windows::is_last_file,
+            windows::cancel_quit,
+            windows::use_engine,
+        ])
+        .on_window_event(windows::on_event)
         .setup(|app| {
             let handle = app.handle();
-            app.set_menu(menu(handle)?)?;
-            app.on_menu_event(|app, event| {
-                let _ = app.emit("menu", event.id().0.as_str());
+            let menu = menu(handle)?;
+            app.set_menu(menu.clone())?;
+            // macOS lists the open windows there
+            #[cfg(target_os = "macos")]
+            if let Some(window) = menu.get(WINDOW_MENU).as_ref().and_then(|m| m.as_submenu()) {
+                window.set_as_windows_menu_for_nsapp()?;
+            }
+            app.on_menu_event(|app, event| match event.id().0.as_str() {
+                "quit" => windows::quit(app),
+                id => windows::send_command(app, id),
             });
             Ok(())
         })

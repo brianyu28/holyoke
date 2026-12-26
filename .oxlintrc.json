@@ -28,7 +28,7 @@
     "no-underscore-dangle": [
       "warn",
       {
-        "allow": ["__holyoke", "__written", "__fakeTauri"]
+        "allow": ["__holyoke", "__written", "__fakeTauri", "__TAURI_INTERNALS__"]
       }
     ]
   },

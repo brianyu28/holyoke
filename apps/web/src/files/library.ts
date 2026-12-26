@@ -57,4 +57,11 @@ export function newFileId(): string {
 
 const LAST_KEY = 'holyoke.lastFile';
 export const lastFileId = () => localStorage.getItem(LAST_KEY);
-export const setLastFileId = (id: string) => localStorage.setItem(LAST_KEY, id);
+let remembering = true;
+export const setLastFileId = (id: string) => {
+  if (remembering) localStorage.setItem(LAST_KEY, id);
+};
+/** Whether this window's file is the one to reopen next time (the desktop app has several). */
+export const rememberLastFile = (on: boolean) => {
+  remembering = on;
+};

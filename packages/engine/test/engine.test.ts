@@ -115,6 +115,20 @@ describe('engine client', () => {
     expect(engine.searching).toBe(false);
   });
 
+  it('changes threads between searches', async () => {
+    const { engine, say, sent } = await readyEngine();
+    engine.analyze(START, { multiPv: 1, depth: 5, onUpdate: () => {} });
+    engine.setThreads(4);
+    expect(sent.at(-1)).toBe('go depth 5'); // not while one is running
+    engine.analyze(BLACK, { multiPv: 1, depth: 5, onUpdate: () => {} });
+    say('bestmove e2e4');
+    expect(sent.slice(-3)).toEqual([
+      'setoption name Threads value 4',
+      `position fen ${BLACK}`,
+      'go depth 5',
+    ]);
+  });
+
   it('stops for a new position, ignores the old search, and keeps only the latest request', async () => {
     const { engine, say, sent } = await readyEngine();
     const first = vi.fn<(a: Analysis) => void>();

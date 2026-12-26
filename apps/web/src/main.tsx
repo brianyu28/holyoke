@@ -15,11 +15,11 @@ import { restoreSession } from './files/actions';
 import { startAutosave } from './files/autosave';
 import { handleLaunchedFiles } from './files/launch';
 import { startEngineScheduler } from './state/engine';
-import { startDesktop } from './desktopApp';
+import { openRequested, startDesktop } from './desktopApp';
 
 // Reopen the file from last time (else a new file, which shows the welcome screen), then keep
-// it autosaved.
-await restoreSession(() => useFile.getState().newFile());
+// it autosaved. (In the desktop app, a window may be opened for something else.)
+if (!(await openRequested())) await restoreSession(() => useFile.getState().newFile());
 startAutosave();
 handleLaunchedFiles();
 startEngineScheduler();
